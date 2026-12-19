@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 
@@ -32,3 +33,28 @@ def trend(df: pd.DataFrame) -> pd.Series:
     t[(e20 > e50) & (e20.diff() > 0)] = 1
     t[(e20 < e50) & (e20.diff() < 0)] = -1
     return t
+
+
+def has_volume(df: pd.DataFrame) -> bool:
+    """False for series with no usable volume (e.g. index spot candles), where VWAP is meaningless."""
+    return "volume" in df and bool(pd.to_numeric(df["volume"], errors="coerce").fillna(0).sum() > 0)
+
+
+def vwap_bands(df: pd.DataFrame, k1: float = 1.5, k2: float = 2.0) -> pd.DataFrame:
+    """Session VWAP with volume-weighted standard-deviation bands (everything resets each calendar day).
+
+    Typical price tp = (H+L+C)/3. Cumulative within the session:
+        vwap = sum(v*tp) / sum(v)
+        var  = sum(v*tp^2) / sum(v) - vwap^2      (volume-weighted variance, floored at 0)
+        sd   = sqrt(var)
+    Columns: vwap, sd, upper1, lower1 (vwap -/+ k1*sd), upper2, lower2 (vwap -/+ k2*sd).
+    Bars before any volume has traded in the session are NaN. Uses only data up to each bar (no look-ahead)."""
+    tp = (df.high + df.low + df.close) / 3
+    day = df.index.date
+    v = df.volume.astype(float)
+    cv = v.groupby(day).cumsum().replace(0, np.nan)
+    mean = (tp * v).groupby(day).cumsum() / cv
+    var = ((tp ** 2) * v).groupby(day).cumsum() / cv - mean ** 2
+    sd = np.sqrt(var.clip(lower=0))
+    return pd.DataFrame({"vwap": mean, "sd": sd, "upper1": mean + k1 * sd, "lower1": mean - k1 * sd,
+                         "upper2": mean + k2 * sd, "lower2": mean - k2 * sd}, index=df.index)
