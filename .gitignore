@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+cache/
+reports/
+data/snapshots/*.parquet
+fii_dii_history.csv
+fii_dii_deriv_history.csv
+.env
