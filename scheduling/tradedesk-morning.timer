@@ -1,0 +1,15 @@
+# /etc/systemd/system/tradedesk-morning.timer
+# Enable:  sudo systemctl daemon-reload && sudo systemctl enable --now tradedesk-morning.timer
+# Check:   systemctl list-timers tradedesk-morning.timer ; journalctl -u tradedesk-morning.service -e
+[Unit]
+Description=Run the TradeDesk pre-market job at 08:45 IST on weekdays
+
+[Timer]
+# Time zone suffix needs systemd >= 242 (Ubuntu 20.04+, Debian 10+). NSE holidays are skipped by the job itself.
+OnCalendar=Mon..Fri 08:45:00 Asia/Kolkata
+# If the machine was off at 08:45, run once when it comes up (the job refuses to save a stale OI baseline after 09:15).
+Persistent=true
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+# TradeDesk morning job - install with:  crontab -e   (then paste the lines below, edit the two paths)
+#
+# CRON_TZ is honoured by cronie (RHEL/Fedora/Debian's cron >= 3.0pl1-? / Ubuntu 22.04+). If your cron ignores it,
+# set the server to Asia/Kolkata (timedatectl set-timezone Asia/Kolkata) or convert 08:45 IST to server time (03:15 UTC).
+#
+# 08:45 IST, Monday-Friday. The job itself skips NSE holidays (holidays.csv); cron only needs to skip weekends.
+# Log in to Kite (~08:30) BEFORE this runs - the job never logs in for you.
+CRON_TZ=Asia/Kolkata
+TRADEDESK_DIR=/opt/tradedesk
+45 8 * * 1-5  cd $TRADEDESK_DIR && /usr/bin/env python3 -m jobs.morning >> $TRADEDESK_DIR/logs/cron.log 2>&1
+#
+# Secrets: export KITE_API_KEY / KITE_API_SECRET / KITE_ACCESS_TOKEN (and optionally TELEGRAM_BOT_TOKEN /
+# TELEGRAM_CHAT_ID) via a file sourced by the command, e.g.
+#   45 8 * * 1-5  cd $TRADEDESK_DIR && . ./.env.sh && python3 -m jobs.morning >> logs/cron.log 2>&1

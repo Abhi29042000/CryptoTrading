@@ -1,0 +1,15 @@
+# /etc/systemd/system/tradedesk-morning.service   (or ~/.config/systemd/user/ with `systemctl --user`)
+[Unit]
+Description=TradeDesk pre-market job (data refresh + morning report)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tradedesk
+# KITE_API_KEY, KITE_API_SECRET, KITE_ACCESS_TOKEN, optional TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID (KEY=value lines, chmod 600)
+EnvironmentFile=/opt/tradedesk/.env
+ExecStart=/usr/bin/python3 -m jobs.morning
+# exit 2 = Kite token expired (log in and re-run); exit 1 = a step failed but the others ran
+SuccessExitStatus=0
+TimeoutStartSec=20min
