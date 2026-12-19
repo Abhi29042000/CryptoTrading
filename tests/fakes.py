@@ -39,9 +39,11 @@ class FakeKite:
             return [{"instrument_token": 256265, "tradingsymbol": "NIFTY 50", "name": "NIFTY 50", "segment": "INDICES",
                      "instrument_type": "EQ", "strike": 0.0, "expiry": None, "lot_size": 0},
                     {"instrument_token": 260105, "tradingsymbol": "NIFTY BANK", "name": "NIFTY BANK", "segment": "INDICES",
-                     "instrument_type": "EQ", "strike": 0.0, "expiry": None, "lot_size": 0}]
+                     "instrument_type": "EQ", "strike": 0.0, "expiry": None, "lot_size": 0},
+                    {"instrument_token": 257801, "tradingsymbol": "NIFTY FIN SERVICE", "name": "NIFTY FIN SERVICE",
+                     "segment": "INDICES", "instrument_type": "EQ", "strike": 0.0, "expiry": None, "lot_size": 0}]
         rows = []
-        for sym, lot in (("NIFTY", 75), ("BANKNIFTY", 30)):
+        for sym, lot in (("NIFTY", 75), ("BANKNIFTY", 30), ("FINNIFTY", 65)):
             for exp in self.expiries:
                 for k in self._strikes():
                     for side in ("CE", "PE"):

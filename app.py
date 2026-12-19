@@ -4,6 +4,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 import config
+from data import live
+from data.trading_calendar import now_ist, seconds_until_open_today
 from analysis.flows import flow_bias
 from analysis.levels import floor_pivots, support_resistance
 from analysis.options import analyze_chain
@@ -36,26 +38,61 @@ with st.sidebar:
 
 # ------------------------------------------------------------------ data
 @st.cache_data(ttl=60, show_spinner="Loading data…")
-def load(mode, symbol, interval):
-    if mode.startswith("Demo"):
-        df = synthetic.make_ohlc(600, freq={"day": "1D"}.get(interval, interval.replace("minute", "min")))
-        chain = synthetic.make_option_chain(df.close.iloc[-1], step=100 if symbol == "BANKNIFTY" else 50)
-        return df, chain, float(df.close.iloc[-1]), synthetic.make_fii_dii()
-    from data.kite_client import KiteData
-    from data import nse
-    kd = KiteData()
-    name = {"NIFTY": "NIFTY 50", "BANKNIFTY": "NIFTY BANK", "FINNIFTY": "NIFTY FIN SERVICE"}[symbol]
-    df = kd.candles("NSE", name, interval, days=60 if interval == "day" else 12)
-    chain, spot, _ = nse.option_chain(symbol)
-    try:
-        fii = nse.store_fii_dii()
-    except Exception:
-        fii = pd.DataFrame(columns=["date", "fii_net", "dii_net"])
-    return df, chain, spot, fii
+def load_demo(symbol, interval):
+    df = synthetic.make_ohlc(600, freq={"day": "1D"}.get(interval, interval.replace("minute", "min")))
+    chain = synthetic.make_option_chain(df.close.iloc[-1], step=100 if symbol == "BANKNIFTY" else 50)
+    return df, chain, float(df.close.iloc[-1]), synthetic.make_fii_dii()
 
+
+@st.cache_data(ttl=config.LIVE_REFRESH_SECONDS, show_spinner="Refreshing live data…")
+def load_live_polled(symbol, interval):
+    """Market hours: expires every 60 s; combined with st_autorefresh below this refreshes candles + chain."""
+    return live.load_live(symbol, interval)
+
+
+@st.cache_data(ttl=900, show_spinner="Loading data…")
+def load_live_idle(symbol, interval, phase):
+    """Outside market hours: cache-first, no polling (`phase` is part of the cache key)."""
+    return live.load_live(symbol, interval)
+
+
+is_live = not mode.startswith("Demo")
+phase = live.session_phase(now_ist()) if is_live else "demo"
+
+# ---- live refresh: poll only during market hours (09:15-15:30 IST); outside, do not poll at all
+if is_live:
+    try:
+        from streamlit_autorefresh import st_autorefresh
+    except ImportError:          # pip install streamlit-autorefresh
+        st_autorefresh = None
+    if phase == "open":
+        if st_autorefresh:
+            st_autorefresh(interval=config.LIVE_REFRESH_SECONDS * 1000, key="live_poll")
+        with st.sidebar:
+            st.success(f"🟢 Market open — refreshing every {config.LIVE_REFRESH_SECONDS}s · {now_ist():%H:%M:%S} IST"
+                       + ("" if st_autorefresh else "\n\n(install `streamlit-autorefresh` for automatic polling)"))
+    else:
+        wait = seconds_until_open_today()
+        if wait and st_autorefresh:      # one wake-up at 09:15 so a tab left open starts polling by itself
+            st_autorefresh(interval=int(wait * 1000) + 2000, limit=1, key=f"wake_{now_ist().date()}")
+        with st.sidebar:
+            st.info("⚪ Market closed — polling stopped" + (" (resumes 09:15 IST)" if wait else ""))
+
+    banner = live.stale_banner_text()
+    if banner:
+        st.error("🔴 " + banner)
 
 try:
-    df, chain, spot, fii = load(mode, symbol, interval)
+    if is_live:
+        ld = load_live_polled(symbol, interval) if phase == "open" else load_live_idle(symbol, interval, phase)
+        df, chain, spot, fii = ld.df, ld.chain, ld.spot, ld.fii
+        if ld.lot_size:
+            lot = ld.lot_size
+        for w in ld.warnings:
+            st.warning(w)
+        st.caption(f"Candles: {ld.candle_source} · option chain: {ld.chain_source} · lot size {lot}")
+    else:
+        df, chain, spot, fii = load_demo(symbol, interval)
 except Exception as e:
     st.error(f"Data load failed: {e}")
     st.stop()
@@ -134,7 +171,7 @@ with tab_flow:
     st.write(f"**Flow bias:** {fb['bias_score']:+.1f} (−2 … +2)")
     for n in fb["notes"]:
         st.write("• " + n)
-    st.caption("NSE publishes only the latest day via its API; the app appends each refresh to fii_dii_history.csv to build history.")
+    st.caption("The morning job appends each day to fii_dii_history.csv (NSE only exposes the latest day); the app reads that file.")
 
 with tab_strat:
     st.markdown("### Strategies built into the engine")
