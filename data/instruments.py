@@ -33,11 +33,11 @@ def refresh_instruments(kite: Any, exchange: str, cache_dir: Path | None = None,
     return df
 
 
-def load_instruments(kite: Any, exchange: str, cache_dir: Path | None = None) -> pd.DataFrame:
+def load_instruments(kite: Any, exchange: str, cache_dir: Path | None = None, write: bool = True) -> pd.DataFrame:
     """Cached dump if it was fetched today (IST) - Kite regenerates the list daily - else a fresh API call."""
     hit = cache.load_dataset(_name(exchange), cache_dir)
     if hit is not None:
         ts = cache.fetched_at_of(hit[1])
         if ts is not None and ts.astimezone(IST).date() == now_ist().date():
             return hit[0]
-    return refresh_instruments(kite, exchange, cache_dir)
+    return refresh_instruments(kite, exchange, cache_dir, write)

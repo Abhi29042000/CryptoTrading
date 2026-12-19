@@ -22,13 +22,18 @@ except ImportError:  # keeps demo mode working without the package
 
 
 class KiteData:
-    def __init__(self):
-        if KiteConnect is None:
-            raise RuntimeError("pip install kiteconnect")
-        self.kite = KiteConnect(api_key=config.KITE_API_KEY)
-        if config.KITE_ACCESS_TOKEN:
-            self.kite.set_access_token(config.KITE_ACCESS_TOKEN)
+    def __init__(self, kite=None):
+        """`kite` lets tests (or callers with their own session) inject a KiteConnect-compatible object."""
+        if kite is not None:
+            self.kite = kite
+        else:
+            if KiteConnect is None:
+                raise RuntimeError("pip install kiteconnect")
+            self.kite = KiteConnect(api_key=config.KITE_API_KEY)
+            if config.KITE_ACCESS_TOKEN:
+                self.kite.set_access_token(config.KITE_ACCESS_TOKEN)
         self._inst: dict[str, pd.DataFrame] = {}
+        self.write_cache = True      # the morning job turns this off for --dry-run
 
     def login_url(self) -> str:
         return self.kite.login_url()
@@ -40,7 +45,7 @@ class KiteData:
 
     def token_for(self, exchange: str, tradingsymbol: str) -> int:
         if exchange not in self._inst:
-            self._inst[exchange] = instruments.load_instruments(self.kite, exchange)   # daily on-disk cache
+            self._inst[exchange] = instruments.load_instruments(self.kite, exchange, write=self.write_cache)   # daily on-disk cache
         df = self._inst[exchange]
         row = df[df.tradingsymbol == tradingsymbol]
         if row.empty:

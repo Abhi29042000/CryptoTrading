@@ -20,6 +20,11 @@ from data.trading_calendar import IST, now_ist, previous_trading_day
 log = logging.getLogger(__name__)
 
 
+def candles_name(symbol: str, interval: str) -> str:
+    """Dataset name under which the morning job caches candles; the app reads the same name."""
+    return f"candles_{symbol.upper()}_{interval}"
+
+
 def _dir(cache_dir: Path | None) -> Path:
     d = Path(cache_dir or config.CACHE_DIR)
     d.mkdir(parents=True, exist_ok=True)

@@ -96,12 +96,13 @@ def assemble_chain(contracts: pd.DataFrame, quotes: dict[str, dict]) -> pd.DataF
 
 
 def fetch_raw_chain(kite: Any, symbol: str, expiry: date | str | None = None, today: date | None = None,
-                    strike_window: int | None = None, cache_dir: Path | None = None) -> ChainResult:
+                    strike_window: int | None = None, cache_dir: Path | None = None,
+                    write_cache: bool = True) -> ChainResult:
     """Chain with OI/LTP only (chg_oi columns are 0). `strike_window` keeps N strikes either side of ATM
     to cut quote calls; default is the full chain."""
     symbol = symbol.upper()
     today = today or now_ist().date()
-    inst = instruments.load_instruments(kite, "NFO", cache_dir)
+    inst = instruments.load_instruments(kite, "NFO", cache_dir, write_cache)
     contracts, exps, chosen = select_contracts(inst, symbol, today, expiry)
     spot_key = config.INDEX_SPOT_SYMBOLS[symbol]
     spot = float(call_with_retry(kite.ltp, [spot_key])[spot_key]["last_price"])
