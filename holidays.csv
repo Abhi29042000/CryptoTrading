@@ -1,0 +1,12 @@
+# NSE equity/F&O trading holidays that fall on weekdays.
+# !! VERIFY AGAINST NSE'S OFFICIAL "TRADING HOLIDAYS" CIRCULAR AND COMPLETE IT EACH YEAR. !!
+# Only fixed-date holidays and Good Friday are pre-filled; lunar/festival dates (Holi, Eid, Diwali, Ram Navami,
+# Mahavir Jayanti, Dussehra, Guru Nanak Jayanti ...) change yearly and are NOT included here.
+# The morning job logs a warning when a year has no entries at all.
+date,name
+2026-01-26,Republic Day
+2026-04-03,Good Friday
+2026-04-14,Dr. Ambedkar Jayanti
+2026-05-01,Maharashtra Day
+2026-10-02,Mahatma Gandhi Jayanti
+2026-12-25,Christmas
