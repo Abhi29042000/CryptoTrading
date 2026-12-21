@@ -150,3 +150,17 @@ def format_report(wf: dict) -> str:
             lines.append(f"{k:15s} " + (", ".join(f"{a}={b}" for a, b in st.items()) if st.get("trades") else "no trades"))
         lines.append("")
     return "\n".join(lines)
+
+
+if __name__ == "__main__":      # python -m strategy.backtest_crypto [15m|1h|4h] [bars]
+    import sys
+
+    from data.delta_client import DeltaClient, load_market
+    from data.delta_settings import load_settings
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    cfg = load_settings()
+    tf = sys.argv[1] if len(sys.argv) > 1 else cfg.session.default_timeframe
+    n = int(sys.argv[2]) if len(sys.argv) > 2 else cfg.session.default_history_bars
+    market = load_market(DeltaClient(cfg), tf, n)
+    print(format_report(walk_forward(market.df, cfg)))
