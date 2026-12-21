@@ -50,7 +50,7 @@ class SimTrade:
 
 
 def _bar_seconds(idx: pd.DatetimeIndex) -> int:
-    return int(np.median(np.diff(idx.asi8)) / 1e9) if len(idx) > 1 else 900
+    return int(pd.Series(idx).diff().median().total_seconds()) if len(idx) > 1 else 900
 
 
 def funding_cost(side: str, qty_btc: float, price: float, rate_pct: float, s: DeltaSettings) -> float:
