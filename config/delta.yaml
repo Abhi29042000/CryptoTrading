@@ -1,0 +1,146 @@
+# Delta Exchange India - BTC perpetual (paper trading only; this project NEVER places real orders).
+#
+# Every exchange-specific number lives here, with its source.  Legend:
+#   [VERIFIED-API]  read from the live public API on 2026-12-21 (GET /v2/products/BTCUSD, /tickers, /history/candles)
+#   [DOCS]          stated in https://docs.delta.exchange (API reference)
+#   [INFERRED]      deduced from verified data, NOT stated in the docs - re-check
+#   [UNVERIFIED]    not found in official docs; conservative placeholder - check before trusting
+#   [TUNING]        our own strategy/risk choice, not an exchange fact
+# Anything marked INFERRED/UNVERIFIED is also surfaced to the user (see README "Unverified against Delta's docs").
+
+environment: production          # production | testnet   (env var DELTA_ENV overrides)
+base_urls:
+  production: https://api.india.delta.exchange   # [DOCS] "Production - https://api.india.delta.exchange"
+  testnet: https://cdn-ind.testnet.deltaex.org   # [DOCS] "Testnet(Demo Account)"; keys are NOT interchangeable between the two
+api_prefix: /v2                                  # [DOCS]
+http:
+  timeout_seconds: 15
+  retry_attempts: 4                              # [TUNING] with exponential backoff (data/retry.py); HTTP 429 honours X-RATE-LIMIT-RESET
+  user_agent: tradedesk-paper/1.0                # generic client name, no personal details
+  # [DOCS] default quota 20000 weight per fixed 5-minute window; products/tickers/orderbook/candles weigh 3 each; 429 on excess
+  min_seconds_between_requests: 0.05             # [TUNING] polite pacing during candle pagination
+
+exchange:
+  symbol: BTCUSD                                 # [VERIFIED-API] id 27, contract_type perpetual_futures
+  product_id: 27                                 # [VERIFIED-API]
+  settling_currency: USD                         # [VERIFIED-API] settling_asset USD, notional_type vanilla (linear, NOT inverse).
+                                                 #   NB the docs' Definitions table says "INR" for product 27 - contradicts the API; trust the API
+  contract_value: 0.001                          # [VERIFIED-API] BTC per contract (contract_value "0.001", contract_unit_currency BTC)
+  tick_size: 0.5                                 # [VERIFIED-API] USD
+  max_candles_per_request: 2000                  # [DOCS] "upto 2000 candles maximum in a response"
+  resolutions:                                   # [DOCS] allowed values; seconds per candle
+    1m: 60
+    3m: 180
+    5m: 300
+    15m: 900
+    30m: 1800
+    1h: 3600
+    2h: 7200
+    4h: 14400
+    6h: 21600
+    1d: 86400
+  # Candle rules, all [VERIFIED-API] by live probing (the docs do not state them):
+  #   * `time` is the candle OPEN time, unix seconds, aligned to the resolution (UTC epoch)
+  #   * `start` and `end` are BOTH inclusive on that open time
+  #   * the response is newest-first
+  #   * the current (still forming) candle IS returned, and a window ending in the future is padded with flat zero-volume
+  #     placeholder candles -> we clamp `end` to now and drop any candle whose open+resolution is in the future
+  drop_incomplete_candles: true
+  funding_symbol_prefix: "FUNDING:"              # [DOCS] funding history via candles, symbol FUNDING:BTCUSD (values = percent per 8h, see funding)
+  oi_symbol_prefix: "OI:"                        # [DOCS] OI history via candles (values in BTC; [VERIFIED-API] 1h resolution works)
+
+fees:
+  taker_rate: 0.0005                             # [VERIFIED-API] taker_commission_rate "0.0005" (0.05% of notional). India tier/VIP discounts NOT modelled
+  maker_rate: 0.0002                             # [VERIFIED-API] maker_commission_rate "0.0002" (0.02%)
+  gst_on_fees: 0.18                              # [UNVERIFIED] Indian GST on exchange fees; not in the API docs. Kept ON because it overstates cost (safe side)
+  fee_basis: notional                            # [INFERRED] commission = rate * contracts * contract_value * price
+
+margin:
+  # `maintenance_margin: "0.25"` and `initial_margin: "0.5"` on the product have no documented unit.
+  # [INFERRED] percent: initial 0.5% <-> default_leverage 200x (=1/0.005), so maintenance = 0.25%.
+  initial_margin_rate: 0.005
+  maintenance_margin_rate: 0.0025
+  # scaling factors (initial 0.0000025, maintenance 0.00000125) make margin rise with position size; at the tiny
+  # sizes used here (<= a few hundred contracts) the effect is negligible, so it is ignored.   [UNVERIFIED]
+  liquidation_penalty_rate: 0.0005               # [VERIFIED-API] product_specs.isolated_liq_penalty_factor (docs example shows 0.01; live value used). Unit assumed = fraction of notional [UNVERIFIED]
+  # The exact liquidation formula is NOT in the official docs.  risk_crypto.liquidation_price() uses the standard linear
+  # isolated-margin model with every cost reserved in the exchange's disfavour:
+  #   equity(P) = margin - entry_fee + qty*(P-E)*side ;  liquidated when equity <= qty*P*(mm + exit_taker_fee_incl_gst + penalty)
+  # [UNVERIFIED] - compare against the liquidation_price Delta shows on a real/paper position before relying on it.
+  liquidation_model_verified: false
+
+funding:
+  interval_hours: 8                              # [VERIFIED-API] product_specs.rate_exchange_interval 28800 s
+  settlement_hours_utc: [0, 8, 16]               # [INFERRED] FUNDING: candle values change exactly at 00/08/16 UTC (epoch-aligned to 28800 s)
+  rate_unit: percent_per_interval                # [INFERRED] ticker funding_rate "0.0051" and FUNDING: candles range -0.0045..0.01; 0.01 is the usual
+                                                 #   baseline and annualized_funding "10.95" = 0.01% x 3 x 365. So 0.0051 means 0.0051% per 8h
+  clamp_pct: 0.05                                # [VERIFIED-API] product_specs.funding_clamp_value (unit as above) [INFERRED]
+  longs_pay_when_positive: true                  # [UNVERIFIED] standard perpetual convention; not stated in the docs
+  default_rate_pct: 0.01                         # [INFERRED] baseline used by the backtest when no funding history is supplied
+  rate_applied_from: settlement_candle           # [UNVERIFIED] backtest charges the FUNDING: value in effect at each settlement time
+
+session:
+  vwap_mode: session                             # session | rolling
+  vwap_reset_hour_utc: 0                         # [TUNING] session VWAP anchor, 00:00 UTC (crypto trades 24/7: no weekend/holiday gaps)
+  vwap_rolling_bars: 96                          # [TUNING] rolling-VWAP window when vwap_mode = rolling (96 x 15m = 24h)
+  timeframes: [15m, 1h, 4h]                      # [TUNING]
+  default_timeframe: 15m
+  default_history_bars: 1500
+
+usd_inr: 88.0                                    # [TUNING] FIXED display rate for the INR equity curve - set it to today's rate yourself
+
+risk:
+  max_leverage: 3                                # HARD CAP. UI slider max and engine rejection both read this
+  default_leverage: 2
+  risk_per_trade_pct: 1.0                        # % of capital risked per trade (stop distance + round-trip fees)
+  daily_loss_limit_pct: 3.0                      # no new signals for the rest of the UTC day once realised loss >= this % of day-start capital
+  max_trades_per_day: 3
+  cooldown_after_consecutive_losses: 2
+  cooldown_minutes: 240
+  max_concurrent_positions: 1
+  liq_buffer_multiple: 1.5                       # reject if liquidation is not at least 1.5x the stop distance away from entry
+  min_contracts: 1                               # [VERIFIED-API] one contract = 0.001 BTC; whole contracts only
+  default_capital_usd: 5000
+
+strategy:
+  strategies: [trend_pullback, breakout, reversal, vwap_pullback]
+  atr_stop_clamp: [1.0, 3.0]                     # [TUNING] stop distance clamped to 1.0-3.0 ATR (NSE default is 0.7-2.5)
+  min_rr: 1.5
+  min_score: 3.0                                 # after funding/OI adjustment
+  chop:
+    adx_period: 14
+    adx_min: 18                                  # skip when ADX is below this
+    max_vwap_crosses: 6                          # skip when close has crossed VWAP more than this many times in the session
+  flows:
+    funding_elevated_pct: 0.03                   # per 8h; above -> mild penalty for longs (mirror for shorts)
+    funding_extreme_pct: 0.05                    # per 8h; above -> strong penalty (== the funding clamp)
+    funding_elevated_penalty: 0.75
+    funding_extreme_penalty: 2.0
+    oi_lookback_bars: 4
+    oi_min_change_pct: 0.3                       # ignore OI moves smaller than this
+    price_min_change_pct: 0.1
+    oi_confirm_bonus: 1.0
+    oi_weak_penalty: 1.0
+    history_csv: data/crypto/flows_history.csv
+
+backtest:
+  max_bars_in_trade: 96
+  tp1_close_fraction: 0.5
+  slippage_bps: 2.0                              # [TUNING] adverse, applied to market fills (entry, stop exit)
+  entry_role: taker
+  sl_exit_role: taker
+  tp_exit_role: maker                            # limit order at the target
+  refresh_levels_every: 10
+  walk_forward_train_fraction: 0.6
+  warning: >-
+    Backtests overstate live results: fills are idealised (no queue position, no latency, no partial fills, no gaps
+    through stops beyond the bar's open), strategy settings were chosen with hindsight on this very data, and there
+    is no market impact or exchange downtime. Treat out-of-sample numbers as an upper bound.
+
+paper:
+  db_path: data/crypto/paper_journal.sqlite
+  min_closed_trades_for_stats_message: 50
+  catchup_bars: 200                              # on startup, scan at most this many recent closed bars for missed signals
+
+paths:
+  cache_prefix: delta
