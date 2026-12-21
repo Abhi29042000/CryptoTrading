@@ -87,6 +87,11 @@ session:
   default_timeframe: 15m
   default_history_bars: 1500
 
+live:
+  poll_seconds: 30                               # [TUNING] app polls Delta every 30-60 s (validated range)
+  # Signals are generated only on CLOSED candles, once per new bar (the first poll after a close). The forming candle is
+  # drawn but never used for signals. WebSocket streaming is NOT implemented: its channels were not readable in the docs.
+
 usd_inr: 88.0                                    # [TUNING] FIXED display rate for the INR equity curve - set it to today's rate yourself
 
 risk:

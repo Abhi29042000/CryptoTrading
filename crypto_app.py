@@ -7,6 +7,7 @@ import logging
 from types import SimpleNamespace
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from analysis import crypto_flows
@@ -26,7 +27,7 @@ log = logging.getLogger(__name__)
 MARKET_LABEL = "Crypto (Delta India) - BTC perpetual"
 
 
-@st.cache_data(ttl=60, show_spinner="Loading Delta candles…")
+@st.cache_data(ttl=load_settings().live.poll_seconds, show_spinner="Loading Delta candles…")
 def _load_live(resolution: str, bars: int, environment: str):
     s = load_settings(environment=environment)
     client = dclient.DeltaClient(s)
@@ -36,12 +37,25 @@ def _load_live(resolution: str, bars: int, environment: str):
     except Exception as exc:  # noqa: BLE001 - ticker is optional; candles still work
         log.warning("ticker unavailable: %s", type(exc).__name__)
         tick = None
-    return load, tick
+    try:
+        forming = client.forming_candle(resolution)           # drawn only; never used for signals
+    except Exception as exc:  # noqa: BLE001
+        log.warning("forming candle unavailable: %s", type(exc).__name__)
+        forming = None
+    return load, tick, forming
 
 
 @st.cache_data(ttl=600, show_spinner="Building demo data…")
 def _load_demo(resolution: str, bars: int):
     return synthetic.make_btc(bars, freq=resolution.replace("m", "min") if resolution.endswith("m") else resolution)
+
+
+def is_new_bar(state, key: str, value) -> bool:
+    """True the first time `value` (which includes the last CLOSED candle's open time) is seen under `key`; False on later polls."""
+    if state.get(key) == value:
+        return False
+    state[key] = value
+    return True
 
 
 def _journal(s, demo: bool) -> Journal:
@@ -98,24 +112,26 @@ def render() -> None:
 
     try:
         from streamlit_autorefresh import st_autorefresh
-        st_autorefresh(interval=60_000, key="crypto_poll")        # 24/7 market: always polling
+        st_autorefresh(interval=s.live.poll_seconds * 1000, key="crypto_poll")        # 24/7 market: always polling
     except ImportError:
         pass
 
     # ------------------------------------------------------------------ data
-    tick = None
+    tick, forming = None, None
     try:
         if demo:
             df = _load_demo(tf, s.session.default_history_bars)
             load = dclient.MarketLoad(df, pd.Timestamp.now(tz="UTC").to_pydatetime(), "live", tf)
             st.info("Demo mode: synthetic BTC candles. Nothing here is market data.")
         else:
-            load, tick = _load_live(tf, s.session.default_history_bars, s.environment)
+            load, tick, forming = _load_live(tf, s.session.default_history_bars, s.environment)
             df = load.df.copy()
             banner = dclient.freshness_banner(load)
             if banner:
                 st.error("🔴 " + banner)
-            st.caption(f"Candles: {load.source} · fetched_at {load.fetched_at:%Y-%m-%d %H:%M:%S} UTC · {s.environment} · closed candles only (forming bar dropped)")
+            age = (pd.Timestamp.now(tz="UTC") - pd.Timestamp(load.fetched_at)).total_seconds()
+            st.caption(f"Last updated {load.fetched_at:%H:%M:%S} UTC ({age:.0f}s ago) · polling every {s.live.poll_seconds}s · {load.source} · {s.environment} · "
+                       f"signals use CLOSED candles only; the forming candle is drawn but never used")
     except Exception as exc:  # noqa: BLE001
         st.error(f"Data load failed: {type(exc).__name__}: {exc}")
         st.stop()
@@ -131,7 +147,7 @@ def render() -> None:
     journal = _journal(s, demo)
     bar = ctx.index[1] - ctx.index[0]
     now = pd.Timestamp.now(tz="UTC") if not demo else ctx.index[-1] + bar
-    if journal_on:
+    if journal_on and is_new_bar(st.session_state, "scan_key", (demo, tf, capital, leverage, ctx.index[-1])):   # first poll after a close
         try:
             r = runner.scan_and_log(journal, df, s, capital, leverage)
             if r.new_signals:
@@ -163,25 +179,40 @@ def render() -> None:
         taken = trades[trades.status.isin(["open", "closed", "pending"])].tail(6)
         marks = [SimpleNamespace(time=r.signal_time, side=r.side, entry=r.entry, sl=r.sl, tp1=r.tp1, tp2=r.tp2, rr=0) for r in taken.itertuples()]
         with left:
-            st.plotly_chart(plot.candle_figure(df, ctx, pats, levels, marks, True, True, True, last_n,
-                                               title=f"BTCUSD · {tf} · VWAP {vmode}" + (f" (reset {int(reset_h):02d}:00 UTC)" if vmode == "session" else "")),
-                            use_container_width=True)
+            fig = plot.candle_figure(df, ctx, pats, levels, marks, True, True, True, last_n,
+                                     title=f"BTCUSD · {tf} · VWAP {vmode}" + (f" (reset {int(reset_h):02d}:00 UTC)" if vmode == "session" else ""))
+            if forming is not None:                            # in-progress candle: grey, labelled, not part of any calculation
+                fig.add_trace(go.Candlestick(x=[forming.name], open=[forming.open], high=[forming.high], low=[forming.low], close=[forming.close],
+                                             name="Forming (not used)", increasing_line_color="#9e9e9e", decreasing_line_color="#9e9e9e",
+                                             increasing_fillcolor="rgba(0,0,0,0)", decreasing_fillcolor="rgba(0,0,0,0)"), row=1, col=1)
+                st.caption(f"Forming {tf} candle opened {forming.name:%H:%M} UTC: last {forming.close:,.1f} (grey; signals wait for its close)")
+            st.plotly_chart(fig, use_container_width=True)
         with right:
             st.subheader("Latest signal")
             names = list(CRYPTO_STRATEGIES) if strat_choice == "all" else [strat_choice]
+            sig_key = (demo, tf, strat_choice, capital, leverage, vmode, int(reset_h), ctx.index[-1])
+            if is_new_bar(st.session_state, "sig_key", sig_key):       # evaluate once per closed candle, not on every poll
+                out = []
+                for name in names:
+                    pos, why = crypto_signal_ex(ctx, pats, levels, len(ctx) - 1, name, s)
+                    if pos is None:
+                        out.append(("skip", why))
+                        continue
+                    plan = rc.evaluate(pos, capital, leverage, now, entries, closed, open_n, s)
+                    out.append(("card", plan) if plan else ("rej", f"**{name} {pos.side}** signal rejected by the risk engine: {plan.reason}"))
+                st.session_state["sig_results"] = out
             any_sig = False
-            for name in names:
-                pos, why = crypto_signal_ex(ctx, pats, levels, len(ctx) - 1, name, s)
-                if pos is None:
-                    if why:
-                        st.caption("· " + why)
-                    continue
-                any_sig = True
-                plan = rc.evaluate(pos, capital, leverage, now, entries, closed, open_n, s)
-                if plan:
-                    _card(plan, s)
+            for kind, item in st.session_state.get("sig_results", []):
+                if kind == "skip":
+                    if item:
+                        st.caption("· " + item)
+                elif kind == "card":
+                    any_sig = True
+                    _card(item, s)
                 else:
-                    st.warning(f"**{name} {pos.side}** signal rejected by the risk engine: {plan.reason}")
+                    any_sig = True
+                    st.warning(item)
+            st.caption(f"Evaluated on the candle that opened {ctx.index[-1]:%Y-%m-%d %H:%M} UTC (closed); re-evaluated after the next close.")
             if not any_sig:
                 st.info("No setup on the latest closed candle. Waiting is a position.")
             st.caption("Liquidation price is an ESTIMATE from a conservative model; Delta's exact formula is not in its public docs.")

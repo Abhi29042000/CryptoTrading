@@ -144,6 +144,11 @@ class Http:
 
 
 @dataclass(frozen=True)
+class Live:
+    poll_seconds: int
+
+
+@dataclass(frozen=True)
 class DeltaSettings:
     environment: str
     base_url: str
@@ -160,6 +165,7 @@ class DeltaSettings:
     backtest: Backtest
     paper: Paper
     cache_prefix: str
+    live: Live
 
     def resolution_seconds(self, resolution: str) -> int:
         try:
@@ -197,9 +203,11 @@ def parse(raw: dict[str, Any], environment: str | None = None) -> DeltaSettings:
         margin=_build(Margin, raw["margin"]), funding=_build(Funding, raw["funding"]),
         session=_build(Session, raw["session"]), usd_inr=float(raw["usd_inr"]), risk=_build(Risk, raw["risk"]),
         strategy=strategy, backtest=_build(Backtest, raw["backtest"]), paper=_build(Paper, raw["paper"]),
-        cache_prefix=raw["paths"]["cache_prefix"])
+        cache_prefix=raw["paths"]["cache_prefix"], live=_build(Live, raw["live"]))
     if s.risk.max_leverage <= 0 or s.risk.default_leverage > s.risk.max_leverage:
         raise ValueError("risk.default_leverage must be within (0, risk.max_leverage]")
+    if not 30 <= s.live.poll_seconds <= 60:
+        raise ValueError("live.poll_seconds must be between 30 and 60")
     return s
 
 

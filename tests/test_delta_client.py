@@ -185,3 +185,42 @@ def test_freshness_banner():
     assert "fetched" in dc.freshness_banner(old, NOW)
     lagging = dc.freshness_banner(fresh, NOW + pd.Timedelta(hours=3))
     assert lagging and "last closed candle" in lagging
+
+
+# ------------------------------------------------------------------ live updates: forming candle, staleness, polling
+def test_forming_candle_is_returned_for_drawing_but_not_in_the_closed_frame():
+    c = client(FakeSession({"/history/candles": candle_server()}))
+    f = c.forming_candle("15m")
+    assert f.name == pd.Timestamp("2026-12-21 05:30:00", tz="UTC") and f.high >= f.low
+    assert f.name not in c.ohlcv("15m", bars=5).index          # the signal frame never contains it
+
+
+def test_forming_candle_none_when_exchange_has_no_current_bar():
+    assert client(FakeSession({"/history/candles": lambda p: ok([])})).forming_candle("15m") is None
+
+
+def test_stale_when_last_candle_open_is_older_than_two_timeframes():
+    df = dc.DeltaClient.normalise(candle_rows(1797825600, 1797830100, RES), RES, None)       # last open 05:15
+    load = dc.MarketLoad(df, NOW, "live", "15m")
+    assert dc.freshness_banner(load, NOW) is None                                              # 29m58s old: normal for a closed bar
+    assert dc.freshness_banner(load, pd.Timestamp("2026-12-21 05:45:30", tz="UTC").to_pydatetime())   # >30 min: stale
+    assert dc.freshness_banner(load, pd.Timestamp("2026-12-21 05:44:00", tz="UTC").to_pydatetime()) is None
+
+
+def test_poll_interval_is_30_to_60_seconds():
+    assert 30 <= S.live.poll_seconds <= 60
+    import yaml
+    from data import delta_settings as ds
+    raw = yaml.safe_load(ds.DEFAULT_YAML.read_text(encoding="utf-8"))
+    raw["live"]["poll_seconds"] = 5
+    with pytest.raises(ValueError):
+        ds.parse(raw)
+
+
+def test_signals_are_evaluated_once_per_closed_candle_not_on_every_poll():
+    import crypto_app
+    state: dict = {}
+    t1, t2 = pd.Timestamp("2026-12-21 05:15", tz="UTC"), pd.Timestamp("2026-12-21 05:30", tz="UTC")
+    assert crypto_app.is_new_bar(state, "k", ("x", t1)) is True       # first poll after the close of the 05:15 bar
+    assert crypto_app.is_new_bar(state, "k", ("x", t1)) is False      # 30 s later: same last closed bar -> no re-evaluation
+    assert crypto_app.is_new_bar(state, "k", ("x", t2)) is True       # next bar closed

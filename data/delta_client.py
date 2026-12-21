@@ -232,6 +232,17 @@ class DeltaClient:
             df = df.iloc[-bars:]
         return df
 
+    def forming_candle(self, resolution: str, symbol: str | None = None) -> pd.Series | None:
+        """The in-progress candle (open time = current bar), for DRAWING only. Never feed it to signal logic."""
+        res_s = self.s.resolution_seconds(resolution)
+        now = int(self._clock().timestamp())
+        raw = self.candles_raw(symbol or self.s.exchange.symbol, resolution, self._floor(now, res_s), now)
+        df = self.normalise(raw, res_s, None)
+        if not len(df):
+            return None
+        row = df.iloc[-1]
+        return row if df.index[-1] + pd.Timedelta(seconds=res_s) > pd.Timestamp(now, unit="s", tz="UTC") else None
+
     @staticmethod
     def normalise(raw: list[dict], res_s: int, now_ts: int | None) -> pd.DataFrame:
         """Raw candle dicts -> OHLCV frame (UTC index = open time). Drops candles still forming at now_ts."""
@@ -316,8 +327,8 @@ def load_market(client: DeltaClient, resolution: str, bars: int | None = None, c
 
 def freshness_banner(load: MarketLoad, now: datetime | None = None, stale_after_bars: float = 2.0,
                      res_seconds: int | None = None) -> str | None:
-    """Text for the red banner if the data is stale, else None. Stale = fetched_at older than 2 bars OR the last closed
-    candle is more than 2 bars old (crypto trades 24/7, so there is no 'market closed' excuse)."""
+    """Text for the red banner if the data is stale, else None. Stale = fetched_at older than 2 bars OR the last candle's
+    OPEN time is older than 2x the timeframe (normally a closed bar opened 1-2 bars ago; 24/7 market, no 'closed' excuse)."""
     now = now or utcnow()
     if res_seconds is None:
         res_seconds = {"m": 60, "h": 3600, "d": 86400, "w": 604800}[load.resolution[-1]] * int(load.resolution[:-1])
@@ -326,7 +337,7 @@ def freshness_banner(load: MarketLoad, now: datetime | None = None, stale_after_
     if age > stale_after_bars * res_seconds:
         problems.append(f"data was fetched {age / 60:.0f} min ago (fetched_at {load.fetched_at:%Y-%m-%d %H:%M} UTC)")
     if len(load.df):
-        lag = (now - load.df.index[-1].to_pydatetime()).total_seconds() - res_seconds     # age of the last CLOSED candle
+        lag = (now - load.df.index[-1].to_pydatetime()).total_seconds()
         if lag > stale_after_bars * res_seconds:
             problems.append(f"last closed candle opened {load.df.index[-1]:%Y-%m-%d %H:%M} UTC")
     else:
