@@ -19,6 +19,14 @@ from strategy.engine import STRATEGIES, build_context, generate_signal
 st.set_page_config(page_title="TradeDesk", layout="wide")
 st.title("📈 TradeDesk — options, flows, candlesticks & S/R")
 
+# ------------------------------------------------------------------ market switch (crypto path is paper-trading only)
+with st.sidebar:
+    market = st.radio("Market", ["NSE index options (Kite)", "Crypto (Delta India) - BTC perpetual"])
+if market.startswith("Crypto"):
+    import crypto_app
+    crypto_app.render()
+    st.stop()
+
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
     mode = st.radio("Data source", ["Demo (synthetic)", "Live (Zerodha + NSE)"])

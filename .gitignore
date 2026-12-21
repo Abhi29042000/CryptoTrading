@@ -7,3 +7,6 @@ data/snapshots/*.parquet
 fii_dii_history.csv
 fii_dii_deriv_history.csv
 .env
+
+# crypto paper trading artefacts
+data/crypto/
