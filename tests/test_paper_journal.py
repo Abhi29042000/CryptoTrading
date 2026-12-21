@@ -14,15 +14,18 @@ from paper.journal import Journal
 from strategy import risk_crypto as rc
 from strategy.crypto_sim import simulate_trade
 
-S = ds.load_settings()
 T0 = pd.Timestamp("2026-03-10 06:45", tz="UTC")          # signal bar (open time); entry fills at the 07:00 bar's open
 
 
 def settings(**sections):
     raw = yaml.safe_load(ds.DEFAULT_YAML.read_text(encoding="utf-8"))
+    raw["paper"]["entry_mode"] = "next_open"                 # legacy fill rules; limit-entry rules are tested in test_paper_fills.py
     for sec, over in sections.items():
         raw[sec].update(over)
     return ds.parse(raw)
+
+
+S = settings(paper={"entry_mode": "next_open"})     # legacy fill rules; limit-entry rules are tested in test_paper_fills.py
 
 
 def pos(side="LONG", t=T0, strategy="breakout", entry=50_000.0, sl=49_000.0, tp1=51_500.0, tp2=53_000.0):

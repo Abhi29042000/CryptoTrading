@@ -10,3 +10,4 @@ fii_dii_deriv_history.csv
 
 # crypto paper trading artefacts
 data/crypto/
+logs/

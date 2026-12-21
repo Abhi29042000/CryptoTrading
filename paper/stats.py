@@ -39,6 +39,16 @@ def summarize(closed: pd.DataFrame) -> dict:
                 fees_usd=round(float(closed["fees"].sum()), 2), funding_usd=round(float(closed["funding"].sum()), 2))
 
 
+def equity_curve(closed: pd.DataFrame, start_capital: float) -> pd.DataFrame:
+    """Closed-trade equity in USD and the running drawdown from the peak."""
+    if closed.empty:
+        return pd.DataFrame(columns=["equity", "drawdown"])
+    c = closed.sort_values("exit_time")
+    eq = start_capital + c["net_pnl"].astype(float).cumsum()
+    peak = eq.cummax().clip(lower=start_capital)
+    return pd.DataFrame({"equity": eq.to_numpy(), "drawdown": (peak - eq).to_numpy()}, index=pd.DatetimeIndex(c["exit_time"], name="time"))
+
+
 def per_strategy(closed: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for name, g in closed.groupby("strategy"):
@@ -59,5 +69,6 @@ def readiness(n_closed: int, min_n: int, overall: dict) -> dict:
         f"win rate {overall['win_rate_pct']}% (95% CI {overall['win_rate_ci95'][0]}-{overall['win_rate_ci95'][1]}%), "
         f"average R {overall['avg_R']} (95% CI {overall['avg_R_ci95'][0]} to {overall['avg_R_ci95'][1]}), "
         f"expectancy {overall['expectancy_usd']} USD per trade, profit factor {overall['profit_factor']}. "
-        "This describes paper results only. It is not a recommendation: paper fills ignore queue position, latency and "
-        "market impact, and a sample of this size cannot rule out luck."))
+        "WARNING: paper results exclude real slippage, queue position, latency and market impact, and they cannot capture "
+        "psychology (hesitating, moving stops, revenge trading) when real money is at risk. This is not a recommendation, and a "
+        "sample of this size cannot rule out luck."))

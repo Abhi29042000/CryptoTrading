@@ -123,6 +123,7 @@ class Backtest:
     entry_role: str
     sl_exit_role: str
     tp_exit_role: str
+    entry_mode: str
     refresh_levels_every: int
     walk_forward_train_fraction: float
     warning: str
@@ -131,6 +132,8 @@ class Backtest:
 @dataclass(frozen=True)
 class Paper:
     db_path: str
+    entry_mode: str
+    limit_valid_bars: int
     min_closed_trades_for_stats_message: int
     catchup_bars: int
 
@@ -141,6 +144,26 @@ class Http:
     retry_attempts: int
     user_agent: str
     min_seconds_between_requests: float
+
+
+@dataclass(frozen=True)
+class Worker:
+    poll_seconds: int
+    heartbeat_hours: float
+    api_failures_before_alert: int
+    max_chase_atr: float
+    replay_window_bars: int
+    replay_candles_per_poll: int
+    replay_poll_seconds: float
+
+
+@dataclass(frozen=True)
+class Alerts:
+    terminal: bool
+    sound: bool
+    desktop: bool
+    telegram: bool
+    banner_minutes: int
 
 
 @dataclass(frozen=True)
@@ -166,6 +189,8 @@ class DeltaSettings:
     paper: Paper
     cache_prefix: str
     live: Live
+    worker: Worker
+    alerts: Alerts
 
     def resolution_seconds(self, resolution: str) -> int:
         try:
@@ -203,11 +228,16 @@ def parse(raw: dict[str, Any], environment: str | None = None) -> DeltaSettings:
         margin=_build(Margin, raw["margin"]), funding=_build(Funding, raw["funding"]),
         session=_build(Session, raw["session"]), usd_inr=float(raw["usd_inr"]), risk=_build(Risk, raw["risk"]),
         strategy=strategy, backtest=_build(Backtest, raw["backtest"]), paper=_build(Paper, raw["paper"]),
-        cache_prefix=raw["paths"]["cache_prefix"], live=_build(Live, raw["live"]))
+        cache_prefix=raw["paths"]["cache_prefix"], live=_build(Live, raw["live"]),
+        worker=_build(Worker, raw["worker"]), alerts=_build(Alerts, raw["alerts"]))
     if s.risk.max_leverage <= 0 or s.risk.default_leverage > s.risk.max_leverage:
         raise ValueError("risk.default_leverage must be within (0, risk.max_leverage]")
     if not 30 <= s.live.poll_seconds <= 60:
         raise ValueError("live.poll_seconds must be between 30 and 60")
+    if not 30 <= s.worker.poll_seconds <= 60:
+        raise ValueError("worker.poll_seconds must be between 30 and 60")
+    if s.paper.entry_mode not in ("limit", "next_open") or s.backtest.entry_mode not in ("limit", "next_open"):
+        raise ValueError("entry_mode must be limit or next_open")
     return s
 
 

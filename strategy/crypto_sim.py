@@ -92,8 +92,26 @@ def _funding_total(plan_side: str, legs: list[tuple[pd.Timestamp, int]], candles
     return total
 
 
+def _limit_fill(plan: TradePlan, candles: pd.DataFrame, valid_bars: int) -> tuple[str, int, float, str]:
+    """Limit order at plan.entry, live for `valid_bars` candles after the signal candle.
+    Returns (state, index, price, reason): state 'filled' | 'cancelled' | 'pending'.
+      long : fills when low <= entry (at the open if the bar opens below the limit); short mirrors.
+      cancelled early if a bar reaches TP1 without ever touching the entry (the move has gone; chasing is not allowed)."""
+    long = plan.side == "LONG"
+    op, hi, lo = (candles[c].to_numpy() for c in ("open", "high", "low"))
+    for j in range(min(len(candles), valid_bars)):
+        if (lo[j] <= plan.entry) if long else (hi[j] >= plan.entry):
+            return "filled", j, (min(plan.entry, float(op[j])) if long else max(plan.entry, float(op[j]))), ""
+        if (hi[j] >= plan.tp1) if long else (lo[j] <= plan.tp1):
+            return "cancelled", j, float("nan"), f"TP1 {plan.tp1:,.1f} was reached before the entry {plan.entry:,.1f} was touched"
+    if len(candles) >= valid_bars:
+        return "cancelled", valid_bars - 1, float("nan"), f"limit {plan.entry:,.1f} not touched within {valid_bars} candle(s)"
+    return "pending", -1, float("nan"), ""
+
+
 def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, final: bool = True,
-                   slippage_bps: float | None = None) -> SimTrade:
+                   slippage_bps: float | None = None, entry_mode: str = "next_open", limit_valid_bars: int = 1,
+                   _entry_override: float | None = None) -> SimTrade:
     """Simulate `plan` on `candles` = the CLOSED bars after the signal bar (ascending, UTC index).
     final=True (backtest): a trade still running when the data ends is closed at the last close.
     final=False (paper): it stays 'open', marked to the last close, and is simulated again when new bars arrive."""
@@ -101,15 +119,29 @@ def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, fin
     slip = (bt.slippage_bps if slippage_bps is None else slippage_bps) / 1e4
     if len(candles) == 0:
         return SimTrade(plan, "pending")
+    if entry_mode == "limit" and _entry_override is None:
+        state, j0, px, why = _limit_fill(plan, candles, limit_valid_bars)
+        if state == "pending":
+            return SimTrade(plan, "pending")
+        if state == "cancelled":
+            return SimTrade(plan, "cancelled", exit_time=candles.index[j0], exit_reason=why)
+        t = simulate_trade(plan, candles.iloc[j0:], s, final, slippage_bps, "next_open", limit_valid_bars, _entry_override=px)
+        if t.exit_index is not None:
+            t.exit_index += j0
+        return t
     d = 1 if plan.side == "LONG" else -1
     cv, n = plan.contract_value, plan.contracts
     tp1_n = int(math.floor(n * bt.tp1_close_fraction)) if n >= 2 else 0
     tp1_n = max(1, tp1_n) if n >= 2 else 0
 
-    entry_price = float(candles["open"].iloc[0]) * (1 + d * slip)       # adverse: pay up when long, sell lower when short
+    if _entry_override is None:
+        entry_price = float(candles["open"].iloc[0]) * (1 + d * slip)   # adverse: pay up when long, sell lower when short
+        entry_role = bt.entry_role
+    else:                                                               # limit fill: exact price, maker fee, no slippage
+        entry_price, entry_role = _entry_override, "maker"
     t = SimTrade(plan, "open", entry_time=candles.index[0], entry_price=entry_price, remaining_contracts=n)
-    t.fees += fee(n * cv * entry_price, bt.entry_role, s)
-    t.slippage += abs(entry_price - float(candles["open"].iloc[0])) * n * cv
+    t.fees += fee(n * cv * entry_price, entry_role, s)
+    t.slippage += abs(entry_price - float(candles["open"].iloc[0])) * n * cv if _entry_override is None else 0.0
     sl_now, tp1_done = plan.sl, False
     legs: list[tuple[pd.Timestamp, int]] = []
     op, hi, lo, cl = (candles[c].to_numpy() for c in ("open", "high", "low", "close"))

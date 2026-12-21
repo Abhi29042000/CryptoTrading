@@ -135,6 +135,7 @@ backtest:
   entry_role: taker
   sl_exit_role: taker
   tp_exit_role: maker                            # limit order at the target
+  entry_mode: next_open                          # backtest: fill at the next candle's open + slippage
   refresh_levels_every: 24
   walk_forward_train_fraction: 0.6
   warning: >-
@@ -145,7 +146,26 @@ backtest:
 paper:
   db_path: data/crypto/paper_journal.sqlite
   min_closed_trades_for_stats_message: 50
+  entry_mode: limit                              # paper/worker: limit order at the plan entry, valid for limit_valid_bars candles after the signal candle;
+                                                 #   fills (maker fee, no slippage) when touched, otherwise the setup is cancelled as 'invalidated'. next_open = fill at next open
+  limit_valid_bars: 1
   catchup_bars: 24                               # first scan of a new journal looks back at most this many closed bars; afterwards only unscanned bars
+
+worker:
+  poll_seconds: 30                               # python worker.py polls this often (30-60 s)
+  heartbeat_hours: 4                             # 'no setup' heartbeat so you know the worker is alive
+  api_failures_before_alert: 3
+  max_chase_atr: 0.3                             # skip an alert if price already ran more than this many ATR beyond the planned entry
+  replay_window_bars: 300                        # demo replay: candles of history visible to the strategy
+  replay_candles_per_poll: 1                     # demo replay speed-up: synthetic candles fed per poll
+  replay_poll_seconds: 1
+
+alerts:                                          # channels; each can be switched off. Telegram also needs TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID
+  terminal: true
+  sound: true
+  desktop: true
+  telegram: true
+  banner_minutes: 60                             # the Streamlit banner shows alerts newer than this
 
 paths:
   cache_prefix: delta

@@ -80,7 +80,10 @@ def run_backtest_crypto(df: pd.DataFrame, strategy: str, s: DeltaSettings, capit
             rejected[plan.code] += 1
             i += 1
             continue
-        sim = simulate_trade(plan, ctx.iloc[i + 1:], s, final=True)
+        sim = simulate_trade(plan, ctx.iloc[i + 1:], s, final=True, entry_mode=s.backtest.entry_mode, limit_valid_bars=s.paper.limit_valid_bars)
+        if sim.status == "cancelled":                                               # limit never filled: no trade, keep looking
+            i += 1
+            continue
         if sim.status != "closed":
             break
         entries.append(sim.entry_time)
