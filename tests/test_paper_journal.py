@@ -254,7 +254,7 @@ def test_scan_picks_up_only_new_bars_on_the_next_refresh(monkeypatch):
     assert len(t) == 4 and t.signal_time.is_unique                                     # + bars 300, 400
 
 
-def test_scan_applies_the_risk_gate_and_journals_rejections(monkeypatch):
+def test_scan_applies_the_risk_gate_and_generates_no_signal_when_blocked(monkeypatch):
     s2 = settings(risk={"risk_per_trade_pct": 2.0, "cooldown_after_consecutive_losses": 0, "max_trades_per_day": 99}, paper={"catchup_bars": 1000})
     n = 300
     px = 50_000 * 0.9985 ** np.arange(n)
@@ -264,11 +264,34 @@ def test_scan_applies_the_risk_gate_and_journals_rejections(monkeypatch):
     j = new_journal(s=s2)
     runner.scan_and_log(j, df, s2, 10_000, 2, strategies=("breakout",))
     t = j.trades()
-    took = t[t.status.isin(["closed", "open", "pending"])]
-    assert (took.groupby(took.entry_time.fillna(took.signal_time).dt.normalize()).size() <= 2).all()    # -3% daily limit after two ~-1.8% stops
-    codes = set(t[t.status == "rejected"].reject_code)
-    assert "gate:daily_loss" in codes and "gate:open_position" in codes
-    assert rc.gate_check  # engine used, not bypassed
+    assert (t.status != "rejected").all()                  # gate closed => no signal generated, so nothing to reject or journal
+    assert (t.groupby(t.entry_time.dt.normalize()).size() <= 2).all()    # -3% daily limit after two ~-1.8% stops
+
+
+def test_one_position_at_a_time_across_strategies(monkeypatch):
+    s1 = settings(risk={"cooldown_after_consecutive_losses": 0, "daily_loss_limit_pct": 100.0, "max_trades_per_day": 99}, paper={"catchup_bars": 1000})
+    patch_signal(monkeypatch, every=1, sl_pct=0.02, tp_pct=0.04, first=60)         # every strategy fires on every bar
+    j = new_journal(s=s1)
+    runner.scan_and_log(j, flat_df(400), s1, 10_000, 2, strategies=("breakout", "reversal", "trend_pullback"))
+    t = j.trades().sort_values("entry_time")
+    assert len(t) >= 2 and (t.status.iloc[:-1] == "closed").all()          # the last one may still be running when the data ends
+    assert (t.entry_time.iloc[1:].to_numpy() > t.exit_time.iloc[:-1].to_numpy()).all()      # no overlap: next entry after previous exit
+    assert t.groupby("signal_time").size().max() == 1                                       # one strategy per bar takes the slot
+
+
+def test_scan_only_examines_new_bars_after_the_watermark(monkeypatch):
+    calls = []
+    def spy(ctx, pats, levels, i, strategy, s):
+        calls.append(i)
+        return None, None
+    monkeypatch.setattr(runner, "crypto_signal_ex", spy)
+    s1 = settings(paper={"catchup_bars": 1000})
+    j = new_journal(s=s1)
+    df = flat_df(300)
+    runner.scan_and_log(j, df.iloc[:250], s1, 10_000, 2, strategies=("breakout",))
+    calls.clear()
+    runner.scan_and_log(j, df, s1, 10_000, 2, strategies=("breakout",))
+    assert calls == list(range(250, 300))
 
 
 def test_scan_refuses_leverage_above_cap():

@@ -20,7 +20,7 @@ from analysis.levels import support_resistance
 from analysis.patterns import detect_patterns
 from data.delta_settings import DeltaSettings
 from strategy import risk_crypto as rc
-from strategy.crypto_engine import CRYPTO_STRATEGIES, build_crypto_context, crypto_signal_ex
+from strategy.crypto_engine import CRYPTO_STRATEGIES, build_crypto_context, crypto_signal_ex, may_fire
 from strategy.crypto_sim import simulate_trade
 
 log = logging.getLogger(__name__)
@@ -37,7 +37,8 @@ class BacktestResult:
 
 def run_backtest_crypto(df: pd.DataFrame, strategy: str, s: DeltaSettings, capital: float | None = None,
                         leverage: float | None = None, start: pd.Timestamp | None = None, end: pd.Timestamp | None = None,
-                        ctx: Optional[pd.DataFrame] = None, pats: Optional[pd.DataFrame] = None) -> BacktestResult:
+                        ctx: Optional[pd.DataFrame] = None, pats: Optional[pd.DataFrame] = None,
+                        levels_cache: Optional[dict] = None) -> BacktestResult:
     """Run one strategy over df[start:end). Indicators are computed on ALL of df (causal, so no look-ahead) so a test
     window still has warm-up history. `ctx`/`pats` may be passed to avoid recomputation across strategies."""
     capital = float(capital if capital is not None else s.risk.default_capital_usd)
@@ -50,17 +51,30 @@ def run_backtest_crypto(df: pd.DataFrame, strategy: str, s: DeltaSettings, capit
     hi_i = n - 2 if end is None else min(n - 2, int(ctx.index.searchsorted(pd.Timestamp(end), side="left")) - 1)
 
     rows, entries, closed, rejected = [], [], [], Counter()
-    levels, equity, i = None, capital, lo_i
+    levels, levels_i, equity, i = None, -10**9, capital, lo_i
     while i < hi_i:
-        if levels is None or i % s.backtest.refresh_levels_every == 0:
-            levels = support_resistance(df.iloc[: i + 1])
+        now = ctx.index[i]
+        day_start = capital + sum(c.pnl_usd for c in closed if c.exit_time < now.normalize())
+        g = rc.gate_check(now, day_start, entries, closed, 0, s)                    # gate first: when closed, generate no signal
+        if not g:
+            rejected[g.code] += 1
+            i += 1
+            continue
+        if not may_fire(ctx, pats, i, strategy):                                    # cheap necessary-condition test first
+            i += 1
+            continue
+        if i - levels_i >= s.backtest.refresh_levels_every:                         # S/R is the slow part: refresh lazily, causally
+            if levels_cache is not None and i in levels_cache:                      # shared across strategies / walk-forward blocks
+                levels = levels_cache[i]
+            else:
+                levels = support_resistance(df.iloc[: i + 1])
+                if levels_cache is not None:
+                    levels_cache[i] = levels
+            levels_i = i
         pos, _ = crypto_signal_ex(ctx, pats, levels, i, strategy, s)
         if pos is None:
             i += 1
             continue
-        now = ctx.index[i]
-        day = now.normalize()
-        day_start = capital + sum(c.pnl_usd for c in closed if c.exit_time < day)
         plan = rc.evaluate(pos, equity, leverage, now, entries, closed, 0, s, day_start_capital=day_start)
         if not plan:
             rejected[plan.code] += 1
@@ -120,7 +134,8 @@ def crypto_stats(t: pd.DataFrame, capital: float, usd_inr: float, period_days: f
 def run_all(df: pd.DataFrame, s: DeltaSettings, strategies: tuple[str, ...] | None = None, **kw) -> dict[str, BacktestResult]:
     strategies = strategies or s.strategy.strategies
     ctx, pats = build_crypto_context(df, s), detect_patterns(df)
-    return {k: run_backtest_crypto(df, k, s, ctx=ctx, pats=pats, **kw) for k in strategies}
+    cache: dict = {}
+    return {k: run_backtest_crypto(df, k, s, ctx=ctx, pats=pats, levels_cache=cache, **kw) for k in strategies}
 
 
 def walk_forward(df: pd.DataFrame, s: DeltaSettings, split: pd.Timestamp | None = None, strategies: tuple[str, ...] | None = None,
@@ -133,10 +148,11 @@ def walk_forward(df: pd.DataFrame, s: DeltaSettings, split: pd.Timestamp | None 
     kw = dict(capital=capital, leverage=leverage)
     ctx, pats = build_crypto_context(df, s), detect_patterns(df)
     strategies = strategies or s.strategy.strategies
+    cache: dict = {}
     out = {"split": split, "warning": s.backtest.warning, "train": {}, "test": {}}
     for k in strategies:
-        out["train"][k] = run_backtest_crypto(df, k, s, end=split, ctx=ctx, pats=pats, **kw)
-        out["test"][k] = run_backtest_crypto(df, k, s, start=split, ctx=ctx, pats=pats, **kw)
+        out["train"][k] = run_backtest_crypto(df, k, s, end=split, ctx=ctx, pats=pats, levels_cache=cache, **kw)
+        out["test"][k] = run_backtest_crypto(df, k, s, start=split, ctx=ctx, pats=pats, levels_cache=cache, **kw)
     return out
 
 

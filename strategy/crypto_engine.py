@@ -86,6 +86,26 @@ def _vwap_pullback(ctx: pd.DataFrame, levels, i: int) -> Optional[engine.Positio
                         target1=None if pd.isna(target) else float(target))
 
 
+def may_fire(ctx: pd.DataFrame, pats: pd.DataFrame, i: int, strategy: str) -> bool:
+    """Cheap NECESSARY conditions (numpy, no row access) so the expensive per-bar engine call is skipped on ~95% of bars.
+    Each test is implied by the engine's own rule for that strategy, so this never removes a signal the engine would emit."""
+    if pats is None:                                             # no pattern frame supplied: cannot pre-filter
+        return True
+    pf = ctx.attrs.get("_prefilter")
+    if pf is None or pf["pats"] is not pats:
+        body = (ctx.close - ctx.open).abs().to_numpy()
+        pf = dict(pats=pats, bias=pats["bias"].to_numpy(), strength=pats["strength"].to_numpy(),
+                  strong=(body >= ctx.atr.to_numpy()) & (ctx.volume.to_numpy() > 1.2 * ctx.vol_ma.to_numpy()))
+        ctx.attrs["_prefilter"] = pf
+    if strategy == "reversal":
+        return bool(pf["bias"][i] != 0 and pf["strength"][i] >= 2)
+    if strategy == "trend_pullback":
+        return bool(pf["bias"][i] != 0)
+    if strategy == "breakout":
+        return bool(pf["strong"][i])
+    return True
+
+
 def crypto_signal_ex(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str,
                      s: DeltaSettings) -> tuple[Optional[engine.Position], Optional[str]]:
     """(position, None) if a signal fires on bar i, else (None, reason-or-None). Uses data up to bar i only."""
@@ -93,6 +113,8 @@ def crypto_signal_ex(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame
         raise ValueError(f"unknown crypto strategy {strategy!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
     i = i % len(ctx)
     if i < 55:
+        return None, None
+    if not may_fire(ctx, pats, i, strategy):
         return None, None
     if strategy == "vwap_pullback":
         pos = _vwap_pullback(ctx, levels, i)

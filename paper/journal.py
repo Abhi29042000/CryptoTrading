@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS trades (
     remaining_contracts INTEGER, updated_at TEXT,
     UNIQUE (strategy, signal_time, side)
 );
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 """
 COLS = ["id", "strategy", "signal_time", "side", "status", "reject_code", "reject_reason", "entry", "sl", "tp1", "tp2", "contracts",
         "leverage", "notional", "margin", "liq_price", "risk_usd", "fees_est", "score", "reasons", "capital", "entry_time",
@@ -147,6 +148,15 @@ class Journal:
     def realised_pnl(self) -> float:
         with self._conn() as c:
             return float(c.execute("SELECT COALESCE(SUM(net_pnl), 0) FROM trades WHERE status='closed'").fetchone()[0])
+
+    def get_meta(self, key: str) -> Optional[str]:
+        with self._conn() as c:
+            r = c.execute("SELECT value FROM meta WHERE key=?", [key]).fetchone()
+        return r[0] if r else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self._conn() as c:
+            c.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [key, value])
 
     def last_signal_time(self) -> Optional[pd.Timestamp]:
         with self._conn() as c:

@@ -50,6 +50,12 @@ def _load_demo(resolution: str, bars: int):
     return synthetic.make_btc(bars, freq=resolution.replace("m", "min") if resolution.endswith("m") else resolution)
 
 
+@st.cache_resource(max_entries=6, show_spinner=False)
+def _analysis(key, _df, _s):
+    """Indicators, patterns and S/R are recomputed once per closed candle (or setting change), not on every 30 s poll / widget click."""
+    return build_crypto_context(_df, _s), detect_patterns(_df), support_resistance(_df)
+
+
 def is_new_bar(state, key: str, value) -> bool:
     """True the first time `value` (which includes the last CLOSED candle's open time) is seen under `key`; False on later polls."""
     if state.get(key) == value:
@@ -142,14 +148,14 @@ def render() -> None:
         except OSError as exc:
             st.warning(f"Could not write flows history: {exc}")
 
-    ctx, pats = build_crypto_context(df, s), detect_patterns(df)
-    levels = support_resistance(df)
+    fund = df.funding_pct.iloc[-1]
+    ctx, pats, levels = _analysis((demo, tf, s.environment, vmode, int(reset_h), str(df.index[-1]), None if pd.isna(fund) else round(float(fund), 6)), df, s)
     journal = _journal(s, demo)
     bar = ctx.index[1] - ctx.index[0]
     now = pd.Timestamp.now(tz="UTC") if not demo else ctx.index[-1] + bar
     if journal_on and is_new_bar(st.session_state, "scan_key", (demo, tf, capital, leverage, ctx.index[-1])):   # first poll after a close
         try:
-            r = runner.scan_and_log(journal, df, s, capital, leverage)
+            r = runner.scan_and_log(journal, df, s, capital, leverage, ctx=ctx, pats=pats)
             if r.new_signals:
                 st.toast(f"Journaled {r.new_signals} new signal(s) ({r.taken} taken, {r.rejected} rejected by risk rules)")
         except Exception as exc:  # noqa: BLE001
@@ -262,7 +268,7 @@ def render() -> None:
                 st.line_chart(pd.DataFrame(curves).ffill(), height=260)
             pick = st.selectbox("Trade list (out-of-sample)", list(wf["test"]))
             st.dataframe(wf["test"][pick].trades, hide_index=True, use_container_width=True)
-            st.caption(f"Signals rejected by the risk engine: " + ", ".join(f"{k}: {r_.rejections}" for k, r_ in wf["test"].items()))
+            st.caption(f"Bars blocked / signals rejected by risk rules: " + ", ".join(f"{k}: {r_.rejections}" for k, r_ in wf["test"].items()))
 
     with tab_j:
         trades = journal.trades()

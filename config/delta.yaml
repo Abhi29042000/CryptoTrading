@@ -135,7 +135,7 @@ backtest:
   entry_role: taker
   sl_exit_role: taker
   tp_exit_role: maker                            # limit order at the target
-  refresh_levels_every: 10
+  refresh_levels_every: 24
   walk_forward_train_fraction: 0.6
   warning: >-
     Backtests overstate live results: fills are idealised (no queue position, no latency, no partial fills, no gaps
@@ -145,7 +145,7 @@ backtest:
 paper:
   db_path: data/crypto/paper_journal.sqlite
   min_closed_trades_for_stats_message: 50
-  catchup_bars: 200                              # on startup, scan at most this many recent closed bars for missed signals
+  catchup_bars: 24                               # first scan of a new journal looks back at most this many closed bars; afterwards only unscanned bars
 
 paths:
   cache_prefix: delta

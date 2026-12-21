@@ -178,6 +178,7 @@ def patch_signal(monkeypatch, every=100, side="LONG", sl_pct=0.02, tp_pct=0.04, 
         return SimpleNamespace(side=side, time=ctx.index[i], entry=e, sl=e * (1 - d * sl_pct), tp1=e * (1 + d * tp_pct),
                                tp2=e * (1 + d * 2 * tp_pct), rr=2.0, score=4.0, strategy=strategy, reasons=["patched"]), None
     monkeypatch.setattr(bc, "crypto_signal_ex", fake)
+    monkeypatch.setattr(bc, "may_fire", lambda *a, **k: True)       # the patched signal replaces the strategy AND its cheap prefilter
 
 
 def test_backtest_charges_funding_fees_and_slippage(monkeypatch):

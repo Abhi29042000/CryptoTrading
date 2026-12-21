@@ -186,6 +186,8 @@ def plan_trade(pos, capital: float, leverage: float, s: DeltaSettings, slippage_
 
 # ------------------------------------------------------------------------------------------- daily gate
 def _utc(ts) -> pd.Timestamp:
+    if isinstance(ts, pd.Timestamp) and ts.tzinfo is not None and str(ts.tzinfo) == "UTC":
+        return ts
     t = pd.Timestamp(ts)
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
@@ -201,12 +203,12 @@ def gate_check(now, day_start_capital: float, entries: Sequence, closed: Sequenc
     day = now.normalize()
     if open_positions >= r.max_concurrent_positions:
         return GateDecision(False, "gate:open_position", f"{open_positions} position(s) already open (max {r.max_concurrent_positions})")
-    realised = sum(c.pnl_usd for c in closed if _utc(c.exit_time).normalize() == day)
+    realised = sum(c.pnl_usd for c in closed if _utc(c.exit_time) >= day and _utc(c.exit_time).normalize() == day)
     limit = day_start_capital * r.daily_loss_limit_pct / 100
     if realised <= -limit:
         return GateDecision(False, "gate:daily_loss", f"daily loss limit hit: realised ${realised:,.2f} <= -${limit:,.2f} "
                                                       f"({r.daily_loss_limit_pct}% of ${day_start_capital:,.0f}); no new signals until 00:00 UTC")
-    today_entries = sum(1 for e in entries if _utc(e).normalize() == day)
+    today_entries = sum(1 for e in entries if _utc(e) >= day and _utc(e).normalize() == day)
     if today_entries >= r.max_trades_per_day:
         return GateDecision(False, "gate:max_trades", f"{today_entries} trades already taken today (max {r.max_trades_per_day})")
     n = r.cooldown_after_consecutive_losses
