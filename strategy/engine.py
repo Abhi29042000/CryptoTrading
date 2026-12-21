@@ -3,14 +3,20 @@ from dataclasses import dataclass, field, asdict
 import numpy as np
 import pandas as pd
 import config
-from analysis.indicators import atr, ema, rsi, vwap, trend
+from analysis.indicators import atr, ema, rsi, vwap, vwap_bands, trend
 from analysis.levels import nearest
+from strategy import vwap_rules
+from strategy.vwap_rules import VWAP_STRATEGIES
 
 STRATEGIES = {
     "confluence": "Weighted score of pattern + S/R + trend + RSI + VWAP + options + FII/DII",
     "reversal": "Reversal candle (hammer/engulfing/star...) printed AT a support/resistance level",
     "trend_pullback": "Trade with the EMA trend after a pullback to EMA20/support, confirmed by a candle",
     "breakout": "Strong-body close through S/R with above-average volume",
+    "vwap_pullback": "Intraday: price trending on one side of VWAP dips back to it and a rejection candle closes away from it (target: 1.5-sigma band)",
+    "vwap_reclaim": "Intraday: 3+ closes on the wrong side of VWAP, then a decisive close back through it on average-or-better volume",
+    "vwap_reversion": "Intraday range days: price tags the 2-sigma VWAP band and closes back inside; fade toward VWAP",
+    "orb_vwap": "Intraday: 15-min opening-range breakout confirmed by the VWAP side and volume > 1.2x its 20-bar average",
 }
 
 
@@ -50,12 +56,14 @@ def build_context(df: pd.DataFrame, atr_clamp: tuple[float, float] | None = None
     d["ema20"], d["ema50"] = ema(d.close, 20), ema(d.close, 50)
     d["rsi"] = rsi(d.close)
     d["vwap"] = vwap(d)
+    b = vwap_bands(d, config.VWAP_BAND_K1, config.VWAP_BAND_K2)
+    d["vwap_sd"], d["vwap_u1"], d["vwap_l1"], d["vwap_u2"], d["vwap_l2"] = b.sd, b.upper1, b.lower1, b.upper2, b.lower2
     d["trend"] = trend(d)
     d["vol_ma"] = d.volume.rolling(20, min_periods=5).mean()
     return d
 
 
-def _plan(side, ctx, i, levels, score, strategy, reasons, capital, lot):
+def _plan(side, ctx, i, levels, score, strategy, reasons, capital, lot, target1=None, min_rr=None):
     row = ctx.iloc[i]
     a = row.atr
     entry = row.close
@@ -67,6 +75,10 @@ def _plan(side, ctx, i, levels, score, strategy, reasons, capital, lot):
         risk = np.clip(entry - sl, clamp_lo * a, clamp_hi * a)
         sl = entry - risk
         tp1 = res if (res is not None and res - entry >= 1.0 * risk) else entry + 1.5 * risk
+        if target1 is not None:                  # strategy-defined target (VWAP / band) replaces the S/R-or-1.5R default
+            if target1 <= entry:
+                return None
+            tp1 = target1
         tp2 = max(entry + 3 * risk, tp1 + 0.5 * risk)
     else:
         swing = ctx.high.iloc[max(0, i - 2): i + 1].max()
@@ -74,12 +86,41 @@ def _plan(side, ctx, i, levels, score, strategy, reasons, capital, lot):
         risk = np.clip(sl - entry, clamp_lo * a, clamp_hi * a)
         sl = entry + risk
         tp1 = sup if (sup is not None and entry - sup >= 1.0 * risk) else entry - 1.5 * risk
+        if target1 is not None:
+            if target1 >= entry:
+                return None
+            tp1 = target1
         tp2 = min(entry - 3 * risk, tp1 - 0.5 * risk)
     rr = abs(tp1 - entry) / risk
-    if rr < ctx.attrs.get("min_rr", config.MIN_RR) - 1e-9:
+    if rr < (ctx.attrs.get("min_rr", config.MIN_RR) if min_rr is None else min_rr) - 1e-9:        # tolerance: the default 1.5R target would otherwise fail on float rounding
         return None
     return Position(side, ctx.index[i], float(entry), float(sl), float(tp1), float(tp2), round(float(rr), 2),
                     round(float(score), 2), strategy, _size(entry, sl, capital, lot), reasons)
+
+
+VWAP_SCORES = {"vwap_pullback": 3.5, "vwap_reclaim": 3.5, "vwap_reversion": 3.0, "orb_vwap": 4.0}
+
+
+def _vwap_signal(ctx, levels, i, strategy, capital, lot) -> "Position | None":
+    longs, shorts = vwap_rules.triggers(ctx, strategy)
+    is_long, is_short = bool(longs.iloc[i]), bool(shorts.iloc[i])
+    if is_long == is_short:                      # neither, or (defensively) both
+        return None
+    r = ctx.iloc[i]
+    crosses = int(vwap_rules.cross_counts(ctx).iloc[i])
+    side = "LONG" if is_long else "SHORT"
+    why = {
+        "vwap_pullback": f"Dip to VWAP {r.vwap:.1f} in a {'rising' if is_long else 'falling'} VWAP trend, rejection candle closed {'above' if is_long else 'below'} it",
+        "vwap_reclaim": f"Closed {'back above' if is_long else 'back below'} VWAP {r.vwap:.1f} after 3+ closes on the other side",
+        "vwap_reversion": f"Tagged the {'lower' if is_long else 'upper'} 2-sigma band {(r.vwap_l2 if is_long else r.vwap_u2):.1f} and closed back inside; VWAP {r.vwap:.1f} is flat",
+        "orb_vwap": f"{config.ORB_MINUTES}-min opening range {'high' if is_long else 'low'} broken on volume {r.volume / r.vol_ma:.1f}x average, {'above' if is_long else 'below'} VWAP {r.vwap:.1f}",
+    }[strategy]
+    target = {"vwap_pullback": r.vwap_u1 if is_long else r.vwap_l1, "vwap_reversion": r.vwap}.get(strategy)
+    sign = 1 if is_long else -1
+    return _plan(side, ctx, i, levels, sign * VWAP_SCORES[strategy], strategy,
+                 [why, f"VWAP crosses this session: {crosses} (chop limit {config.VWAP_MAX_CROSSES})"], capital, lot,
+                 target1=None if target is None or pd.isna(target) else float(target),
+                 min_rr=1.0 if strategy == "vwap_reversion" else None)     # VWAP is a nearer target than a trend target
 
 
 def generate_signal(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int = -1,
@@ -96,6 +137,9 @@ def generate_signal(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame,
     near_res = res is not None and abs(r.high - res) <= 0.6 * a or (res is not None and abs(r.close - res) <= 0.6 * a)
     reasons = []
     pat_names = p["names"]
+
+    if strategy in VWAP_STRATEGIES:
+        return _vwap_signal(ctx, levels, i, strategy, capital, lot)
 
     if strategy == "reversal":
         if p.bias > 0 and p.strength >= 2 and near_sup:

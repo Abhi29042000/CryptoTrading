@@ -39,3 +39,11 @@ KITE_QUOTE_BATCH = 500        # Kite's per-call instrument limit for quote()
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+
+# ---------------------------------------------------------------- VWAP intraday strategies
+VWAP_BAND_K1, VWAP_BAND_K2 = 1.5, 2.0       # band multipliers (volume-weighted standard deviations)
+VWAP_SKIP_FIRST_MINUTES = 5                  # no signal on bars opening before 09:20 IST
+VWAP_LAST_SIGNAL_TIME = _time(15, 0)         # no signal on bars opening at/after 15:00 IST
+VWAP_MAX_SIGNALS_PER_SIDE = 2                # per session, per side, per strategy
+VWAP_MAX_CROSSES = 4                         # chop filter: more than this many VWAP crosses in the session -> no signals
+ORB_MINUTES = 15                             # opening-range length
