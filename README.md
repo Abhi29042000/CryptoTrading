@@ -58,6 +58,43 @@ Verified from the live public API on 2026-12-21: BTCUSD id 27, linear USD-settle
 * the docs contradict themselves on BTCUSD's settlement currency (Definitions table says INR, the API and product JSON say USD) - the API was trusted;
 * trading API keys must be whitelisted to Indian IPs per the docs; the optional signed read call is untested against real keys.
 
+## Alert worker + paper trading (run worker and app together)
+
+The worker (`worker.py`) watches one market, tells you when a setup is valid, and tracks it as a **simulated** trade. It never places
+real orders (it only uses read-only public endpoints). The Streamlit app is the dashboard on the same SQLite file.
+
+```bash
+# terminal 1 - the worker (live Delta data, public API)
+python worker.py --market delta --symbol BTCUSD --tf 15m --strategy trend_pullback
+#   --strategy all | a comma list; --poll 30..60 (seconds); --leverage (<= 3); --no-sound --no-desktop --no-telegram
+# terminal 2 - the app
+python -m streamlit run app.py          # choose the Crypto market, open the "Paper trades" tab
+# no network / no waiting: synthetic candles fed one at a time, sped up
+python worker.py --market demo --replay --strategy all --poll 0 --no-sound --no-desktop --no-telegram
+```
+
+Leave the app's "Also journal signals from this page" checkbox **off** while the worker runs, so only the worker opens trades.
+
+How it behaves
+- Polls every 30-60 s (`worker.poll_seconds`), drops the forming candle, and evaluates **only the latest closed candle**, once.
+- De-duplicates per (symbol, timeframe, strategy, candle close time) in SQLite, so restarts never repeat an alert.
+- Before alerting it re-checks the live price: skipped (with the reason logged) if price is more than `worker.max_chase_atr` x ATR beyond
+  the entry, or already past the stop or TP1. Risk rules apply: min RR 1.5, leverage <= 3x, liquidation buffer, 3% daily loss,
+  3 trades/day, cooldown after 2 losses, one position at a time.
+- Every alert opens a paper trade as a **limit order at the entry** (valid `paper.limit_valid_bars` candle(s)); fees (maker on entry), slippage,
+  SL-first rule, TP1 = 50% + stop to breakeven, TP2, time stop and funding are simulated on closed candles. If TP1 is reached first or the
+  limit is not touched in time, you get an "INVALIDATED" message and the trade is cancelled.
+- Also sends a "no setup" heartbeat every `worker.heartbeat_hours`, and warns about stale data or 3 consecutive API failures.
+- Channels (all optional, `alerts:` in `config/delta.yaml`): terminal + sound, desktop notification, Telegram (`TELEGRAM_BOT_TOKEN`,
+  `TELEGRAM_CHAT_ID` in the environment or `.env`), and a banner in the app.
+- The "Paper trades" tab shows open trades with live unrealised P&L, closed trades, equity curve, win rate, avg R, expectancy, profit factor, max
+  drawdown, per-strategy breakdown, CSV export, and entry/exit marks on the main chart. The "Ready for live?" panel unlocks at 50 closed paper
+  trades and shows statistics only; paper results exclude real slippage and your psychology.
+- "Generate sample trades" replays the last 30 days through the same signal and fill logic. Those rows are labelled BACKTEST and stored in a
+  separate table; they never count toward the 50-trade gate.
+
+Still unverified against Delta's docs: see the list above (liquidation formula, maintenance margin, funding sign/unit, GST on fees).
+
 ## Live mode
 
 ```bash

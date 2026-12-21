@@ -18,7 +18,9 @@ from data import delta_client as dclient
 from data import synthetic
 from data.delta_settings import load_settings
 from paper import runner, stats as pstats
-from paper.journal import Journal
+from alerts.store import AlertStore
+from paper.journal import Journal, db_path_for
+from paper.sample import bars_needed, generate_sample_trades
 from strategy import backtest_crypto as bt
 from strategy import risk_crypto as rc
 from strategy.crypto_engine import CRYPTO_STRATEGIES, build_crypto_context, crypto_signal_ex
@@ -65,8 +67,7 @@ def is_new_bar(state, key: str, value) -> bool:
 
 
 def _journal(s, demo: bool) -> Journal:
-    path = s.path(s.paper.db_path)
-    return Journal(path.with_name(path.stem + "_demo" + path.suffix) if demo else path, s)
+    return Journal(db_path_for(s, demo), s)
 
 
 def _card(plan: rc.TradePlan, s) -> None:
@@ -90,6 +91,19 @@ def _card(plan: rc.TradePlan, s) -> None:
             st.write("• " + r)
 
 
+def _alert_banner(store: AlertStore, minutes: int) -> None:
+    """Newest worker alert (and any worker health problem) from the shared SQLite file, as a banner above everything."""
+    msgs = store.messages(("alert", "invalidated", "api_failure", "stale"), limit=8)
+    if msgs.empty:
+        return
+    msgs["age"] = (pd.Timestamp.now(tz="UTC") - pd.to_datetime(msgs.created_at, utc=True)).dt.total_seconds() / 60
+    msgs = msgs[msgs.age <= minutes]
+    for r in msgs.head(3).itertuples():
+        head = {"alert": "🔔 NEW SETUP", "invalidated": "⚠️ SETUP INVALIDATED", "api_failure": "🔴 DATA/API FAILURE", "stale": "🔴 STALE DATA"}[r.kind]
+        (st.error if r.kind in ("api_failure", "stale") else st.warning if r.kind == "invalidated" else st.success)(f"**{head}** · {r.age:.0f} min ago")
+        st.code(r.text, language=None)
+
+
 def render() -> None:
     s0 = load_settings()
     with st.sidebar:
@@ -109,7 +123,8 @@ def render() -> None:
         vmode = st.radio("VWAP", ["session", "rolling"], index=0 if s0.session.vwap_mode == "session" else 1, horizontal=True)
         reset_h = st.number_input("VWAP reset hour (UTC)", 0, 23, int(s0.session.vwap_reset_hour_utc), disabled=vmode == "rolling")
         last_n = st.slider("Candles shown", 80, 600, 250)
-        journal_on = st.checkbox("Journal signals to the paper journal", True)
+        journal_on = st.checkbox("Also journal signals from this page", False,
+                                 help="Leave OFF when `python worker.py` is running: the worker opens paper trades. Turn ON only if no worker runs.")
         if st.button("🔄 Refresh"):
             st.cache_data.clear()
     s = dataclasses.replace(load_settings(environment=env if not demo else None),
@@ -153,6 +168,7 @@ def render() -> None:
     journal = _journal(s, demo)
     bar = ctx.index[1] - ctx.index[0]
     now = pd.Timestamp.now(tz="UTC") if not demo else ctx.index[-1] + bar
+    _alert_banner(AlertStore(":memory:" if str(journal.path) == ":memory:" else journal.path), s.alerts.banner_minutes)
     if journal_on and is_new_bar(st.session_state, "scan_key", (demo, tf, capital, leverage, ctx.index[-1])):   # first poll after a close
         try:
             r = runner.scan_and_log(journal, df, s, capital, leverage, ctx=ctx, pats=pats)
@@ -177,16 +193,29 @@ def render() -> None:
         st.warning(f"⛔ New signals are blocked: {gate.reason}")
 
     tab_chart, tab_flow, tab_risk, tab_bt, tab_j, tab_notes = st.tabs(
-        ["📊 Chart & signal", "🌊 Funding / OI", "🛡️ Risk rules", "🧪 Backtest", "📒 Paper journal", "ℹ️ Unverified"])
+        ["📊 Chart & signal", "🌊 Funding / OI", "🛡️ Risk rules", "🧪 Backtest", "📒 Paper trades", "ℹ️ Unverified"])
 
     with tab_chart:
         left, right = st.columns([3, 1])
         trades = journal.trades()
         taken = trades[trades.status.isin(["open", "closed", "pending"])].tail(6)
+        taken = taken[taken.timeframe == tf]
         marks = [SimpleNamespace(time=r.signal_time, side=r.side, entry=r.entry, sl=r.sl, tp1=r.tp1, tp2=r.tp2, rr=0) for r in taken.itertuples()]
         with left:
             fig = plot.candle_figure(df, ctx, pats, levels, marks, True, True, True, last_n,
                                      title=f"BTCUSD · {tf} · VWAP {vmode}" + (f" (reset {int(reset_h):02d}:00 UTC)" if vmode == "session" else ""))
+            fills = trades[(trades.timeframe == tf) & trades.status.isin(["open", "closed"]) & trades.entry_time.notna()]
+            if len(fills):                                    # paper-trade entries / exits on the main chart
+                fig.add_trace(go.Scatter(x=fills.entry_time, y=fills.entry_price, mode="markers", name="Paper entry",
+                                         marker=dict(symbol=["triangle-up" if x == "LONG" else "triangle-down" for x in fills.side], size=13,
+                                                     color="#2962ff", line=dict(width=1, color="white")),
+                                         text=fills.strategy, hovertemplate="%{text} entry %{y:,.1f}<extra></extra>"), row=1, col=1)
+                ex = fills[fills.status == "closed"]
+                if len(ex):
+                    fig.add_trace(go.Scatter(x=ex.exit_time, y=ex.exit_price, mode="markers", name="Paper exit",
+                                             marker=dict(symbol="x", size=11, color=["#26a69a" if v > 0 else "#ef5350" for v in ex.net_pnl]),
+                                             text=ex.exit_reason + " " + ex.r_multiple.round(2).astype(str) + "R",
+                                             hovertemplate="exit %{y:,.1f} %{text}<extra></extra>"), row=1, col=1)
             if forming is not None:                            # in-progress candle: grey, labelled, not part of any calculation
                 fig.add_trace(go.Candlestick(x=[forming.name], open=[forming.open], high=[forming.high], low=[forming.low], close=[forming.close],
                                              name="Forming (not used)", increasing_line_color="#9e9e9e", decreasing_line_color="#9e9e9e",
@@ -272,27 +301,77 @@ def render() -> None:
 
     with tab_j:
         trades = journal.trades()
+        live_px = float(tick.ltp) if tick is not None else float(df.close.iloc[-1])
         closed_df = trades[trades.status == "closed"]
         overall = pstats.summarize(closed_df)
-        rd = pstats.readiness(len(closed_df), s.paper.min_closed_trades_for_stats_message, overall)
-        (st.info if rd["reached"] else st.warning)(rd["message"])
+        n_closed, need = len(closed_df), s.paper.min_closed_trades_for_stats_message
+        rd = pstats.readiness(n_closed, need, overall)
+        st.caption("Paper trades are opened automatically by the alert worker (`python worker.py ...`); this page only reads them. "
+                   "No real order is ever placed.")
+        with st.expander("Ready for live?  (statistics only)", expanded=rd["reached"]):
+            st.progress(min(n_closed / need, 1.0), text=f"{n_closed} / {need} closed paper trades")
+            (st.info if rd["reached"] else st.warning)(rd["message"])
         a, b, c_, d_ = st.columns(4)
-        a.metric("Closed paper trades", len(closed_df))
+        a.metric("Closed trades", n_closed)
         b.metric("Open / pending", int(trades.status.isin(["open", "pending"]).sum()))
-        c_.metric("Rejected by risk rules", int((trades.status == "rejected").sum()))
+        c_.metric("Cancelled / invalidated", int((trades.status == "cancelled").sum()))
         d_.metric("Realised P&L", f"${journal.realised_pnl():,.2f}")
+
+        st.subheader("Open trades (live unrealised P&L)")
+        op = trades[trades.status.isin(["open", "pending"])].copy()
+        if op.empty:
+            st.info("No open paper trades.")
+        else:
+            sign = op.side.map({"LONG": 1, "SHORT": -1})
+            rem = op.remaining_contracts.fillna(op.contracts)
+            op["live_price"] = live_px
+            op["unrealised_usd"] = (op.net_pnl + (live_px - float(df.close.iloc[-1])) * sign * rem * s.exchange.contract_value).where(op.status == "open")
+            op["unrealised_R"] = op.unrealised_usd / op.risk_usd
+            st.dataframe(op[["id", "timeframe", "strategy", "side", "status", "signal_time", "entry", "entry_price", "sl", "tp1", "tp2", "contracts",
+                             "live_price", "unrealised_usd", "unrealised_R"]].round(2), hide_index=True, use_container_width=True)
+            st.caption("'pending' = limit order not yet touched (valid until the next candle close). Unrealised = last closed-candle mark "
+                       "adjusted to the live price, net of fees and funding so far.")
+
         if overall.get("trades"):
-            m = st.columns(4)
+            m = st.columns(5)
             m[0].metric("Win rate", f"{overall['win_rate_pct']}%", f"95% CI {overall['win_rate_ci95'][0]}–{overall['win_rate_ci95'][1]}", delta_color="off")
             m[1].metric("Average R", overall["avg_R"], f"95% CI {overall['avg_R_ci95'][0]} – {overall['avg_R_ci95'][1]}", delta_color="off")
             m[2].metric("Expectancy / trade", f"${overall['expectancy_usd']}")
             m[3].metric("Profit factor", overall["profit_factor"])
+            curve = pstats.equity_curve(closed_df, capital)
+            m[4].metric("Max drawdown", f"${curve.drawdown.max():,.2f}")
+            st.subheader("Equity curve (closed trades)")
+            st.line_chart(curve.equity, height=220)
             st.subheader("Per strategy")
             st.dataframe(pstats.per_strategy(closed_df), hide_index=True, use_container_width=True)
-        st.subheader("Journal")
-        st.dataframe(trades.drop(columns=["reasons"]), hide_index=True, use_container_width=True)
-        st.download_button("Download journal CSV", trades.to_csv(index=False).encode("utf-8"), "paper_journal.csv", "text/csv")
-        st.caption(f"Database: {journal.path} · simulated fills use later CLOSED candles, next-bar open, slippage, fees and funding.")
+        st.subheader("Closed trades")
+        st.dataframe(closed_df.drop(columns=["reasons"]), hide_index=True, use_container_width=True)
+        st.download_button("Download paper trades CSV", trades.to_csv(index=False).encode("utf-8"), "paper_trades.csv", "text/csv")
+        st.caption(f"Database: {journal.path} · fills simulated on later CLOSED candles: limit entry (maker fee) when touched, SL first if both are hit in a candle, "
+                   f"50% off at TP1 then stop to breakeven, TP2, time stop, slippage on market exits, funding while held.")
+
+        st.divider()
+        st.subheader("Sample trades — BACKTEST, not live paper trades")
+        st.warning("These rows replay history through the same signal, risk and fill logic. They are labelled BACKTEST, kept in a separate table, "
+                   "and never counted in the paper statistics above. Backtests overstate live results.")
+        if st.button("Generate sample trades (replay the last 30 days)"):
+            with st.spinner("Replaying 30 days of candles (can take about a minute)…"):
+                need_bars = bars_needed(s, tf)
+                if demo:
+                    hist = synthetic.make_btc(need_bars, freq=tf.replace("m", "min") if tf.endswith("m") else tf)
+                else:
+                    hist = dclient.load_market(dclient.DeltaClient(s), tf, need_bars).df
+                generate_sample_trades(journal, hist, s, capital, leverage, s.exchange.symbol, tf)
+        sample = journal.backtest_trades()
+        if sample.empty:
+            st.info("No sample trades yet.")
+        else:
+            sample = sample[sample.timeframe == tf]
+            st.caption(f"{len(sample)} BACKTEST rows · {tf} · generated {sample.created_at.max()}")
+            if len(sample):
+                st.dataframe(pd.DataFrame([dict(strategy=k, **bt.crypto_stats(g.rename(columns={"r_multiple": "R"}), capital, s.usd_inr, 30.0))
+                                           for k, g in sample.groupby("strategy")]), hide_index=True, use_container_width=True)
+                st.dataframe(sample, hide_index=True, use_container_width=True)
 
     with tab_notes:
         st.markdown("""
