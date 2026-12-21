@@ -58,3 +58,52 @@ def vwap_bands(df: pd.DataFrame, k1: float = 1.5, k2: float = 2.0) -> pd.DataFra
     sd = np.sqrt(var.clip(lower=0))
     return pd.DataFrame({"vwap": mean, "sd": sd, "upper1": mean + k1 * sd, "lower1": mean - k1 * sd,
                          "upper2": mean + k2 * sd, "lower2": mean - k2 * sd}, index=df.index)
+
+
+# ---------------------------------------------------------------------------- 24/7 (crypto) variants
+def utc_session_keys(index: pd.DatetimeIndex, reset_hour_utc: int = 0) -> pd.Series:
+    """Session id per bar for a 24/7 market: the UTC day anchored at `reset_hour_utc` (a bar opening exactly at the
+    reset hour is the FIRST bar of the new session). Naive indexes are treated as UTC."""
+    idx = index.tz_localize("UTC") if index.tz is None else index.tz_convert("UTC")
+    return pd.Series((idx - pd.Timedelta(hours=reset_hour_utc)).normalize(), index=index)
+
+
+def vwap_crypto(df: pd.DataFrame, mode: str = "session", reset_hour_utc: int = 0, window: int = 96,
+                k1: float = 1.5, k2: float = 2.0) -> pd.DataFrame:
+    """VWAP + volume-weighted sd bands for a market with no session breaks.
+    mode "session": cumulative since the last reset (default 00:00 UTC). mode "rolling": last `window` bars.
+    Same columns as vwap_bands. Causal (bar i uses bars <= i only)."""
+    tp = (df.high + df.low + df.close) / 3
+    v = df.volume.astype(float)
+    if mode == "session":
+        keys = utc_session_keys(df.index, reset_hour_utc)
+        sv, svp, svp2 = v.groupby(keys).cumsum(), (tp * v).groupby(keys).cumsum(), ((tp ** 2) * v).groupby(keys).cumsum()
+    elif mode == "rolling":
+        r = lambda s: s.rolling(window, min_periods=1).sum()
+        sv, svp, svp2 = r(v), r(tp * v), r((tp ** 2) * v)
+    else:
+        raise ValueError(f"vwap mode must be 'session' or 'rolling', got {mode!r}")
+    sv = sv.replace(0, np.nan)
+    mean = svp / sv
+    sd = np.sqrt((svp2 / sv - mean ** 2).clip(lower=0))
+    return pd.DataFrame({"vwap": mean, "sd": sd, "upper1": mean + k1 * sd, "lower1": mean - k1 * sd,
+                         "upper2": mean + k2 * sd, "lower2": mean - k2 * sd}, index=df.index)
+
+
+def vwap_cross_count(close: pd.Series, vwap_s: pd.Series, keys: pd.Series) -> pd.Series:
+    """Cumulative number of close-vs-VWAP side changes so far in each session (chop measure)."""
+    side = np.sign(close - vwap_s).replace(0, np.nan).groupby(keys).ffill()
+    prev = side.groupby(keys).shift(1)
+    return ((side != prev) & prev.notna() & side.notna()).astype(int).groupby(keys).cumsum()
+
+
+def adx(df: pd.DataFrame, n: int = 14) -> pd.Series:
+    """Wilder's ADX (trend strength, 0-100; low = range/chop)."""
+    up, dn = df.high.diff(), -df.low.diff()
+    plus = pd.Series(np.where((up > dn) & (up > 0), up, 0.0), index=df.index)
+    minus = pd.Series(np.where((dn > up) & (dn > 0), dn, 0.0), index=df.index)
+    a = atr(df, n)
+    pdi = 100 * plus.ewm(alpha=1 / n, adjust=False).mean() / a
+    mdi = 100 * minus.ewm(alpha=1 / n, adjust=False).mean() / a
+    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)
+    return dx.ewm(alpha=1 / n, adjust=False).mean()
