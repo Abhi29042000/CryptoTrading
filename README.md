@@ -19,6 +19,13 @@ Analysis + signal system for Indian index trading (NIFTY / BANKNIFTY / FINNIFTY)
 | `data/trading_calendar.py`, `holidays.csv` | IST trading calendar (weekends + NSE holidays), market-hours helpers |
 | `data/live.py` | Live-mode loader for the app (market-hours polling logic, cache-first outside hours, Kite→NSE fallback) |
 | `data/retry.py` | Retry with exponential backoff for every network call |
+| `config/delta.yaml`, `data/delta_settings.py` | **Crypto:** every Delta-specific number (contract size, tick, fees, margin, funding, risk limits) with a source/verification tag per line |
+| `data/delta_client.py` | **Crypto:** read-only Delta India client (GET only): products, paginated candles, ticker (LTP/mark/funding/OI), L2 book; retry/backoff; cache + freshness banner |
+| `strategy/risk_crypto.py` | **Crypto risk engine:** hard 3x leverage cap, 1%-risk sizing in whole contracts, liquidation-buffer rejection, daily loss / trades-per-day / cooldown gates |
+| `strategy/crypto_engine.py`, `analysis/crypto_flows.py` | **Crypto signals:** trend_pullback, breakout, reversal, vwap_pullback (24/7, UTC VWAP), chop filter, funding + OI score inputs, flows CSV |
+| `strategy/crypto_sim.py`, `strategy/backtest_crypto.py` | **Crypto backtest:** fees, slippage, funding, R + USD/INR equity, walk-forward; the fill simulator is shared with the paper journal |
+| `paper/` | **Paper trading:** SQLite journal, fill simulation on later candles, win rate / avg R / expectancy / per-strategy stats, N=50 gate |
+| `crypto_app.py` | Streamlit page for the crypto market (opened from the sidebar "Market" switch in `app.py`) |
 | `jobs/morning.py` | The 08:45 IST pre-market job (see below) |
 | `scheduling/` | crontab, Windows Task Scheduler XML, systemd timer |
 
@@ -27,6 +34,28 @@ Analysis + signal system for Indian index trading (NIFTY / BANKNIFTY / FINNIFTY)
 pip install -r requirements.txt
 streamlit run app.py          # starts in Demo mode with synthetic data
 ```
+
+## Crypto (Delta India) - BTC perpetual, paper trading only
+
+```bash
+streamlit run app.py     # sidebar: Market -> "Crypto (Delta India) - BTC perpetual"; Demo (synthetic) or Live (public API, no keys needed)
+```
+* **Nothing here can place an order.** `DeltaClient` refuses every HTTP verb except GET; the "journal" is a local SQLite file (`data/crypto/paper_journal.sqlite`).
+* Optional read-only keys: `DELTA_API_KEY` / `DELTA_API_SECRET` (never logged). `DELTA_ENV=testnet` or `environment:` in `config/delta.yaml` switches production/testnet.
+* **Risk rules (all in `config/delta.yaml`, enforced by `strategy/risk_crypto.py`):** leverage hard-capped at 3x (slider max *and* engine rejection); 1% of capital risked per trade including fees and slippage; liquidation must be >= 1.5x the stop distance away; stop after -3% realised in a UTC day; max 3 trades/day; 4 h cooldown after 2 consecutive losses; one position at a time.
+* Candles: `time` is the candle open time, `start`/`end` are inclusive, newest-first, and the forming candle is returned - the client clamps `end` to now and drops the forming bar, so every bar used is closed. VWAP resets at 00:00 UTC (configurable) or is rolling; there are no weekend gaps. Default timeframes 15m / 1h / 4h.
+* **Backtest:** `python -c "..."` or the app's Backtest tab; fees (maker/taker + GST), slippage, funding at 00/08/16 UTC, results in R and in USD/INR, max drawdown, trades/day, fees as % of gross profit, and a date-based train / out-of-sample split. **Backtests overstate live results** - treat out-of-sample numbers as an upper bound.
+* **Paper journal:** every generated signal is logged (taken or rejected by the risk engine); taken ones are filled and closed by simulating later closed candles. The app shows statistics only; below 50 closed trades it shows progress, and at 50 it states the numbers (with confidence intervals) and nothing more. It never says "ready for live".
+
+### Unverified against Delta's docs (read before trusting the numbers)
+Verified from the live public API on 2026-12-21: BTCUSD id 27, linear USD-settled, contract 0.001 BTC, tick 0.5, taker 0.05% / maker 0.02%, 8 h funding interval, candle rules above, 2000 candles/request.
+**Not in the official docs** (placeholders in `config/delta.yaml`, flagged `UNVERIFIED`/`INFERRED`):
+* the liquidation / bankruptcy price formula (`risk_crypto.liquidation_price` is a conservative model; compare it with the figure Delta shows on a real or demo position);
+* units of `maintenance_margin` (read as 0.25%), `initial_margin` (0.5%), `isolated_liq_penalty_factor` (0.0005 live; the docs example shows 0.01) and the margin scaling factors (ignored at these sizes);
+* GST on fees (18% assumed, kept on the safe side) and VIP/fee-discount tiers (not modelled);
+* funding: unit of the ticker `funding_rate` (read as percent per 8 h), settlement at 00/08/16 UTC (inferred from the FUNDING candle series), sign convention (longs pay when positive), and which rate is applied at settlement;
+* the docs contradict themselves on BTCUSD's settlement currency (Definitions table says INR, the API and product JSON say USD) - the API was trusted;
+* trading API keys must be whitelisted to Indian IPs per the docs; the optional signed read call is untested against real keys.
 
 ## Live mode
 
@@ -90,6 +119,7 @@ Ready-to-use files in [`scheduling/`](scheduling/) (edit the paths first):
 pip install -r requirements-dev.txt
 pytest
 ```
+Crypto tests (mocked HTTP, no network): candle pagination and timestamp boundaries, UTC VWAP reset, leverage-cap enforcement, sizing math, liquidation-buffer rejection, daily loss limit / max trades / cooldown, funding in the backtest, journal fill simulation, the N=50 gate, and the Streamlit crypto page.
 Covers pattern detection (hand-built candles), S/R clustering, floor pivots, max pain / option bias, OI-baseline logic, Kite chain batching, holiday skipping, retry/backoff, cache freshness, scheduling files, live-mode phases, the Streamlit demo app, and the morning job with mocked Kite/NSE.
 
 ## Not included on purpose

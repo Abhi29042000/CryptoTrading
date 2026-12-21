@@ -7,3 +7,4 @@ streamlit-autorefresh>=1.0   # 60 s live polling during market hours
 requests>=2.31
 tzdata>=2024.1        # IANA tz database (needed for Asia/Kolkata on Windows)
 kiteconnect>=5.0      # Zerodha Kite Connect (optional, needed for live data)
+pyyaml>=6.0           # config/delta.yaml
