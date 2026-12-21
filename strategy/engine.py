@@ -40,9 +40,12 @@ def _size(entry, sl, capital, lot=1):
     return int(risk_amt // per_unit // lot) * lot
 
 
-def build_context(df: pd.DataFrame) -> pd.DataFrame:
-    """Pre-computes indicator columns once so signal generation / backtest stays fast."""
+def build_context(df: pd.DataFrame, atr_clamp: tuple[float, float] | None = None, min_rr: float | None = None) -> pd.DataFrame:
+    """Pre-computes indicator columns once so signal generation / backtest stays fast.
+    atr_clamp: (min, max) stop distance in ATRs (default NSE 0.7-2.5; crypto passes its own). min_rr overrides config.MIN_RR."""
     d = df.copy()
+    d.attrs["atr_clamp"] = tuple(atr_clamp) if atr_clamp else (0.7, 2.5)
+    d.attrs["min_rr"] = config.MIN_RR if min_rr is None else min_rr
     d["atr"] = atr(d, config.ATR_PERIOD)
     d["ema20"], d["ema50"] = ema(d.close, 20), ema(d.close, 50)
     d["rsi"] = rsi(d.close)
@@ -56,23 +59,24 @@ def _plan(side, ctx, i, levels, score, strategy, reasons, capital, lot):
     row = ctx.iloc[i]
     a = row.atr
     entry = row.close
+    clamp_lo, clamp_hi = ctx.attrs.get("atr_clamp", (0.7, 2.5))
     sup, res = nearest(levels, entry) if levels is not None and len(levels) else (None, None)
     if side == "LONG":
         swing = ctx.low.iloc[max(0, i - 2): i + 1].min()
         sl = min(swing, sup if sup is not None and sup < entry else swing) - 0.25 * a
-        risk = np.clip(entry - sl, 0.7 * a, 2.5 * a)
+        risk = np.clip(entry - sl, clamp_lo * a, clamp_hi * a)
         sl = entry - risk
         tp1 = res if (res is not None and res - entry >= 1.0 * risk) else entry + 1.5 * risk
         tp2 = max(entry + 3 * risk, tp1 + 0.5 * risk)
     else:
         swing = ctx.high.iloc[max(0, i - 2): i + 1].max()
         sl = max(swing, res if res is not None and res > entry else swing) + 0.25 * a
-        risk = np.clip(sl - entry, 0.7 * a, 2.5 * a)
+        risk = np.clip(sl - entry, clamp_lo * a, clamp_hi * a)
         sl = entry + risk
         tp1 = sup if (sup is not None and entry - sup >= 1.0 * risk) else entry - 1.5 * risk
         tp2 = min(entry - 3 * risk, tp1 - 0.5 * risk)
     rr = abs(tp1 - entry) / risk
-    if rr < config.MIN_RR:
+    if rr < ctx.attrs.get("min_rr", config.MIN_RR) - 1e-9:
         return None
     return Position(side, ctx.index[i], float(entry), float(sl), float(tp1), float(tp2), round(float(rr), 2),
                     round(float(score), 2), strategy, _size(entry, sl, capital, lot), reasons)

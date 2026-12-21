@@ -12,8 +12,9 @@ Rules enforced (all numbers from config/delta.yaml):
     conservative model (see config/delta.yaml margin.*, liquidation_model_verified: false).
   * Daily loss limit, max trades/day, cooldown after consecutive losses, one position at a time: `gate_check`.
 
-1R is defined as the price risk of the plan: contracts x contract_value x |entry - stop|. Fees/slippage/funding are
-extra cost on top, so a stop-out is slightly worse than -1R and that is reported honestly.
+1R (`risk_usd`) is the planned loss if the stop is hit: price risk (contracts x contract_value x |entry - stop|) plus
+round-trip fees plus slippage, i.e. at most risk_per_trade_pct of capital. A stop-out is therefore about -1R; funding paid
+while holding is the only cost not budgeted, so a stop-out can land slightly below -1R.
 """
 from __future__ import annotations
 
@@ -63,7 +64,8 @@ class TradePlan:
     liquidation_price: float
     liq_distance_pct: float
     stop_distance: float
-    risk_usd: float                # 1R: price risk of the plan
+    risk_usd: float                # 1R: planned loss at the stop = price risk + round-trip fees + slippage (<= risk budget)
+    price_risk_usd: float          # price risk alone: contracts x contract_value x stop distance
     fees_entry: float
     fees_exit_sl: float
     fees_roundtrip_at_sl: float
@@ -178,7 +180,7 @@ def plan_trade(pos, capital: float, leverage: float, s: DeltaSettings, slippage_
                      score=pos.score, contracts=int(contracts), contract_value=cv, qty_btc=qty, leverage=leverage,
                      effective_leverage=notional / capital, notional=notional, margin=notional / leverage,
                      liquidation_price=liq, liq_distance_pct=liq_dist / entry * 100, stop_distance=stop_dist,
-                     risk_usd=stop_dist * qty, fees_entry=f_in, fees_exit_sl=f_out, fees_roundtrip_at_sl=f_in + f_out,
+                     risk_usd=stop_dist * qty + f_in + f_out + (entry + sl) * qty * slip, price_risk_usd=stop_dist * qty, fees_entry=f_in, fees_exit_sl=f_out, fees_roundtrip_at_sl=f_in + f_out,
                      slippage_est=(entry + sl) * qty * slip, reasons=tuple(pos.reasons))
 
 

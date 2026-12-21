@@ -57,8 +57,9 @@ def test_size_from_risk_uses_contract_value_and_includes_fees_and_slippage():
     assert p.contracts == expected == 92
     assert p.qty_btc == pytest.approx(92 * 0.001)
     assert p.notional == pytest.approx(92 * 0.001 * 50_000)
-    assert p.risk_usd == pytest.approx(92 * 0.001 * 1000)           # 1R = price risk of the plan
-    assert p.risk_usd + p.fees_roundtrip_at_sl + p.slippage_est <= 100.0   # the full stop-out loss fits the budget
+    assert p.price_risk_usd == pytest.approx(92 * 0.001 * 1000)
+    assert p.risk_usd == pytest.approx(p.price_risk_usd + p.fees_roundtrip_at_sl + p.slippage_est)   # 1R = full planned stop-out loss
+    assert 99.0 < p.risk_usd <= 100.0                               # the stop-out loss fits the $100 budget (and nearly uses it)
     assert p.margin == pytest.approx(p.notional / 2)
     assert p.effective_leverage == pytest.approx(p.notional / capital) and p.effective_leverage <= 2
 

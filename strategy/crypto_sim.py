@@ -1,0 +1,163 @@
+"""Trade simulator shared by the crypto backtest AND the paper journal (so paper fills follow the same rules).
+
+Rules (candle-based, deliberately pessimistic):
+  * a signal is generated on a CLOSED bar; the order fills at the NEXT bar's open, plus adverse slippage (market/taker);
+  * if SL and a target are both touched in one bar, the stop is assumed first;
+  * TP1 closes `tp1_close_fraction` of the contracts (whole contracts; a 1-contract trade takes no partial) as a limit/maker
+    fill and moves the stop to the entry price; the rest exits at TP2 / stop / time-stop (`max_bars_in_trade`);
+  * stop and time-stop exits are market orders: adverse slippage + taker fee; target exits are limit orders: maker fee;
+  * funding is charged at each settlement time (config funding.settlement_hours_utc) while the position is held;
+  * every fee includes GST (config fees.gst_on_fees).
+Fills are idealised - see the backtest warning in config/delta.yaml.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Optional
+
+import numpy as np
+import pandas as pd
+
+from data.delta_settings import DeltaSettings
+from strategy.risk_crypto import TradePlan, fee
+
+
+@dataclass
+class SimTrade:
+    plan: TradePlan
+    status: str                                   # pending | open | closed
+    entry_time: Optional[pd.Timestamp] = None
+    entry_price: float = float("nan")
+    exit_time: Optional[pd.Timestamp] = None      # OPEN time of the bar in which the last leg exited
+    exit_reason: Optional[str] = None
+    exit_index: Optional[int] = None              # position in the candle frame passed in
+    gross_pnl: float = 0.0                        # price P&L incl. slippage, before fees/funding (open: marked to last close)
+    fees: float = 0.0
+    funding: float = 0.0                          # signed cost: positive = paid
+    slippage: float = 0.0
+    bars_held: int = 0
+    remaining_contracts: int = 0
+    legs: list = field(default_factory=list)
+
+    @property
+    def net_pnl(self) -> float:
+        return self.gross_pnl - self.fees - self.funding
+
+    @property
+    def r_multiple(self) -> float:
+        return self.net_pnl / self.plan.risk_usd if self.plan.risk_usd else 0.0
+
+
+def _bar_seconds(idx: pd.DatetimeIndex) -> int:
+    return int(np.median(np.diff(idx.asi8)) / 1e9) if len(idx) > 1 else 900
+
+
+def funding_cost(side: str, qty_btc: float, price: float, rate_pct: float, s: DeltaSettings) -> float:
+    """Signed funding for one settlement: positive = this position PAYS. rate_pct is percent per interval."""
+    pays_when_positive = (side == "LONG") == s.funding.longs_pay_when_positive
+    sign = 1.0 if pays_when_positive else -1.0
+    return sign * qty_btc * price * rate_pct / 100.0
+
+
+def settlement_times(start: pd.Timestamp, end: pd.Timestamp, s: DeltaSettings) -> list[pd.Timestamp]:
+    """Funding settlement instants t with start < t < end (UTC): paid only if the position is held across the instant."""
+    out, day = [], start.tz_convert("UTC").normalize() - pd.Timedelta(days=1)
+    while day <= end:
+        for h in s.funding.settlement_hours_utc:
+            t = day + pd.Timedelta(hours=h)
+            if start < t < end:
+                out.append(t)
+        day += pd.Timedelta(days=1)
+    return out
+
+
+def _funding_total(plan_side: str, legs: list[tuple[pd.Timestamp, int]], candles: pd.DataFrame, entry_time: pd.Timestamp,
+                   end_time: pd.Timestamp, s: DeltaSettings, cv: float, contracts: int) -> float:
+    """Sum funding over settlements in (entry_time, end_time), with the contract count that was open at each instant.
+    legs: [(exit_time_of_leg, contracts_closed)] in order."""
+    total = 0.0
+    has_col = "funding_pct" in candles and candles["funding_pct"].notna().any()
+    for t in settlement_times(entry_time, end_time, s):
+        open_c = contracts - sum(c for (lt, c) in legs if lt <= t)
+        if open_c <= 0:
+            continue
+        pos = max(int(candles.index.searchsorted(t, side="right")) - 1, 0)   # last bar opening at or before t
+        price = float(candles["open"].iloc[pos]) if candles.index[pos] == t else float(candles["close"].iloc[pos])
+        rate = s.funding.default_rate_pct
+        if has_col:
+            v = candles["funding_pct"].iloc[pos]
+            rate = float(v) if pd.notna(v) else rate
+        total += funding_cost(plan_side, open_c * cv, price, rate, s)
+    return total
+
+
+def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, final: bool = True,
+                   slippage_bps: float | None = None) -> SimTrade:
+    """Simulate `plan` on `candles` = the CLOSED bars after the signal bar (ascending, UTC index).
+    final=True (backtest): a trade still running when the data ends is closed at the last close.
+    final=False (paper): it stays 'open', marked to the last close, and is simulated again when new bars arrive."""
+    bt = s.backtest
+    slip = (bt.slippage_bps if slippage_bps is None else slippage_bps) / 1e4
+    if len(candles) == 0:
+        return SimTrade(plan, "pending")
+    d = 1 if plan.side == "LONG" else -1
+    cv, n = plan.contract_value, plan.contracts
+    tp1_n = int(math.floor(n * bt.tp1_close_fraction)) if n >= 2 else 0
+    tp1_n = max(1, tp1_n) if n >= 2 else 0
+
+    entry_price = float(candles["open"].iloc[0]) * (1 + d * slip)       # adverse: pay up when long, sell lower when short
+    t = SimTrade(plan, "open", entry_time=candles.index[0], entry_price=entry_price, remaining_contracts=n)
+    t.fees += fee(n * cv * entry_price, bt.entry_role, s)
+    t.slippage += abs(entry_price - float(candles["open"].iloc[0])) * n * cv
+    sl_now, tp1_done = plan.sl, False
+    legs: list[tuple[pd.Timestamp, int]] = []
+    op, hi, lo, cl = (candles[c].to_numpy() for c in ("open", "high", "low", "close"))
+    ix = candles.index
+    bar_s = _bar_seconds(candles.index)
+
+    def close_leg(j: int, contracts: int, price: float, role: str, reason: str, market: bool) -> None:
+        px = price * (1 - d * slip) if market else price                 # market exits are adverse too
+        t.gross_pnl += (px - entry_price) * d * contracts * cv
+        t.fees += fee(contracts * cv * px, role, s)
+        if market:
+            t.slippage += abs(px - price) * contracts * cv
+        t.remaining_contracts -= contracts
+        legs.append((ix[j] + pd.Timedelta(seconds=bar_s), contracts))
+        t.legs.append(dict(time=ix[j], contracts=contracts, price=px, reason=reason))
+
+    limit = min(len(candles), bt.max_bars_in_trade)
+    for j in range(limit):
+        stop_hit = lo[j] <= sl_now if d == 1 else hi[j] >= sl_now
+        if stop_hit:
+            stop_px = min(sl_now, op[j]) if d == 1 else max(sl_now, op[j])     # a gap through the stop fills at the open
+            close_leg(j, t.remaining_contracts, stop_px, bt.sl_exit_role, "BE" if tp1_done else "SL", True)
+            t.exit_index, t.exit_reason = j, ("BE/SL" if tp1_done else "SL")
+            break
+        if not tp1_done and (hi[j] >= plan.tp1 if d == 1 else lo[j] <= plan.tp1):
+            if tp1_n:
+                close_leg(j, tp1_n, plan.tp1, bt.tp_exit_role, "TP1", False)
+            tp1_done, sl_now = True, entry_price                         # stop to breakeven (actual fill)
+        if tp1_done and (hi[j] >= plan.tp2 if d == 1 else lo[j] <= plan.tp2):
+            close_leg(j, t.remaining_contracts, plan.tp2, bt.tp_exit_role, "TP2", False)
+            t.exit_index, t.exit_reason = j, "TP2"
+            break
+        t.bars_held = j + 1
+    if t.remaining_contracts > 0:
+        timed_out = len(candles) >= bt.max_bars_in_trade
+        if timed_out or final:
+            j = limit - 1
+            reason = "TIME" if timed_out else "DATA_END"
+            close_leg(j, t.remaining_contracts, float(cl[j]), bt.sl_exit_role, reason, True)
+            t.exit_index, t.exit_reason = j, reason
+        else:                                                           # paper: still running - mark to market, no exit yet
+            t.gross_pnl += (float(cl[-1]) - entry_price) * d * t.remaining_contracts * cv
+            end_time = ix[-1] + pd.Timedelta(seconds=bar_s)
+            t.funding = _funding_total(plan.side, legs, candles, t.entry_time, end_time, s, cv, n)
+            t.bars_held = len(candles)
+            return t
+    t.status = "closed"
+    t.exit_time = ix[t.exit_index]
+    t.bars_held = t.exit_index + 1
+    t.funding = _funding_total(plan.side, legs, candles, t.entry_time, ix[t.exit_index] + pd.Timedelta(seconds=bar_s), s, cv, n)
+    return t
