@@ -33,7 +33,7 @@ def test_nse_is_still_the_default_market():
 
 def test_crypto_page_renders_in_demo_mode(crypto_page):
     assert not crypto_page.exception, [e.value for e in crypto_page.exception]
-    assert any("PAPER TRADING ONLY" in w.value for w in crypto_page.sidebar.warning)
+    assert any("No real-money orders" in w.value for w in crypto_page.sidebar.warning)
     assert len(crypto_page.tabs) == 6 and any("Paper trades" in t.label for t in crypto_page.tabs)
 
 

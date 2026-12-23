@@ -1,4 +1,4 @@
-"""Streamlit UI for the Delta India BTC perpetual market (PAPER TRADING ONLY - no order is ever sent anywhere).
+"""Streamlit UI for the Delta India BTC perpetual market (paper journal; manual-confirm orders ONLY on the Delta testnet).
 Called from app.py when the sidebar market is 'Crypto (Delta India)'."""
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from analysis.patterns import detect_patterns
 from charts import plot
 from data import delta_client as dclient
 from data import synthetic
+from data.delta_trader import DeltaTestnetTrader, TradeRefused
 from data.delta_settings import load_settings
 from paper import runner, stats as pstats
 from alerts.store import AlertStore
@@ -91,6 +92,37 @@ def _card(plan: rc.TradePlan, s) -> None:
             st.write("• " + r)
 
 
+def _execute_panel(plan: rc.TradePlan, s) -> None:
+    """Manual-confirm order entry for the Delta TESTNET (fake money). Nothing is ever sent without both the tick-box and the button."""
+    key = f"{plan.strategy}-{plan.side}-{plan.time}"
+    with st.expander("🧪 Send to Delta TESTNET (demo money)", False):
+        trader = DeltaTestnetTrader(s)
+        if not trader.has_keys:
+            st.info("Set DELTA_API_KEY and DELTA_API_SECRET (testnet keys) in the environment that runs Streamlit, then reload.")
+            return
+        st.caption(f"Market order for {plan.contracts} contract(s) at {plan.leverage:g}x with stop {plan.sl:,.1f} and take-profit (TP1) {plan.tp1:,.1f}. "
+                   "One position at a time is checked against the exchange. TP2 / partial exits are not replicated.")
+        ok = st.checkbox("I have reviewed the chart, levels and risk, and want to send this order", key=f"ok-{key}")
+        if st.button("Send order to testnet", key=f"send-{key}", disabled=not ok):
+            try:
+                res = trader.place_bracket(plan, confirmed=True)
+                st.success(f"Order accepted by testnet: id {res.get('id') if isinstance(res, dict) else res}")
+            except TradeRefused as exc:
+                st.warning(f"Refused, nothing sent: {exc}")
+            except Exception as exc:  # noqa: BLE001
+                log.exception("testnet order failed")
+                st.error(f"Order failed ({type(exc).__name__}): {exc}. Check the testnet account before retrying; it may have been accepted.")
+        try:
+            pos = trader.positions()
+            if pos:
+                st.write("Open testnet position:", {k: pos[0].get(k) for k in ("size", "entry_price", "liquidation_price", "unrealized_pnl")})
+                if st.button("Close position (market, reduce-only)", key=f"close-{key}"):
+                    trader.close_position(confirmed=True)
+                    st.success("Close order sent.")
+        except Exception as exc:  # noqa: BLE001
+            st.caption(f"Could not read testnet position: {type(exc).__name__}")
+
+
 def _alert_banner(store: AlertStore, minutes: int) -> None:
     """Newest worker alert (and any worker health problem) from the shared SQLite file, as a banner above everything."""
     msgs = store.messages(("alert", "invalidated", "api_failure", "stale"), limit=8)
@@ -107,7 +139,7 @@ def _alert_banner(store: AlertStore, minutes: int) -> None:
 def render() -> None:
     s0 = load_settings()
     with st.sidebar:
-        st.warning("PAPER TRADING ONLY — this app never places real orders.")
+        st.warning("No real-money orders. Paper journal everywhere; manual-confirm orders only on Delta TESTNET (demo money).")
         source = st.radio("Crypto data source", ["Live (Delta India public API)", "Demo (synthetic BTC)"])
         demo = source.startswith("Demo")
         env = st.selectbox("Environment", ["production", "testnet"], index=0 if s0.environment == "production" else 1, disabled=demo)
@@ -244,6 +276,8 @@ def render() -> None:
                 elif kind == "card":
                     any_sig = True
                     _card(item, s)
+                    if not demo and s.environment == "testnet":
+                        _execute_panel(item, s)
                 else:
                     any_sig = True
                     st.warning(item)

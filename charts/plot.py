@@ -10,11 +10,13 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from analysis.trendlines import trend_lines
+
 BULL_PATTERN_COLOR, BEAR_PATTERN_COLOR, NEUTRAL = "#26a69a", "#ef5350", "#9e9e9e"
 
 
 def candle_figure(df: pd.DataFrame, ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame,
-                  positions=(), show_ema=True, show_vwap=True, show_patterns=True, last_n=200, title="") -> go.Figure:
+                  positions=(), show_ema=True, show_vwap=True, show_patterns=True, last_n=200, title="", show_trendlines=True) -> go.Figure:
     d, c, p = df.tail(last_n), ctx.tail(last_n), pats.tail(last_n)
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.78, 0.22], vertical_spacing=0.02)
     fig.add_trace(go.Candlestick(x=d.index, open=d.open, high=d.high, low=d.low, close=d.close, name="Price",
@@ -32,6 +34,15 @@ def candle_figure(df: pd.DataFrame, ctx: pd.DataFrame, pats: pd.DataFrame, level
         fig.add_hline(y=lv.level, line=dict(color=col, width=w, dash="dash"), opacity=0.7, row=1, col=1,
                       annotation_text=f"{'S' if lv.kind == 'support' else 'R'} {lv.level:.0f} ({lv.touches}x)",
                       annotation_position="right", annotation_font_size=10, annotation_font_color=col)
+
+    # auto trend lines (swing-pivot based)
+    if show_trendlines:
+        for tl in trend_lines(d):
+            col = "#26a69a" if tl["kind"] == "support" else "#ef5350"
+            fig.add_trace(go.Scatter(x=[tl["t0"], tl["t1"]], y=[tl["y0"], tl["y1"]], mode="lines+text", name=f"Trend {tl['kind']}",
+                                     line=dict(color=col, width=2.2), text=["", f"{tl['direction']} {tl['kind']} ({tl['touches']} touches)"],
+                                     textposition="top left", textfont=dict(size=10, color=col),
+                                     hovertemplate="%{y:,.1f}<extra>" + tl["kind"] + " trend line</extra>"), row=1, col=1)
 
     # candlestick pattern markers
     if show_patterns:
