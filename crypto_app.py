@@ -235,7 +235,8 @@ def render() -> None:
         marks = [SimpleNamespace(time=r.signal_time, side=r.side, entry=r.entry, sl=r.sl, tp1=r.tp1, tp2=r.tp2, rr=0) for r in taken.itertuples()]
         with left:
             fig = plot.candle_figure(df, ctx, pats, levels, marks, True, True, True, last_n,
-                                     title=f"BTCUSD · {tf} · VWAP {vmode}" + (f" (reset {int(reset_h):02d}:00 UTC)" if vmode == "session" else ""))
+                                     title=f"BTCUSD · {tf} · VWAP {vmode}" + (f" (reset {int(reset_h):02d}:00 UTC)" if vmode == "session" else ""),
+                                     skip_weekends=False)
             fills = trades[(trades.timeframe == tf) & trades.status.isin(["open", "closed"]) & trades.entry_time.notna()]
             if len(fills):                                    # paper-trade entries / exits on the main chart
                 fig.add_trace(go.Scatter(x=fills.entry_time, y=fills.entry_price, mode="markers", name="Paper entry",
@@ -253,7 +254,8 @@ def render() -> None:
                                              name="Forming (not used)", increasing_line_color="#9e9e9e", decreasing_line_color="#9e9e9e",
                                              increasing_fillcolor="rgba(0,0,0,0)", decreasing_fillcolor="rgba(0,0,0,0)"), row=1, col=1)
                 st.caption(f"Forming {tf} candle opened {forming.name:%H:%M} UTC: last {forming.close:,.1f} (grey; signals wait for its close)")
-            st.plotly_chart(fig, use_container_width=True)
+            st.caption("Zoom: mouse wheel · Pan: drag · Reset: double-click · Draw your own lines with the toolbar (top right) · Slider in the sidebar sets how many candles load.")
+            st.plotly_chart(fig, use_container_width=True, config=plot.PLOT_CONFIG)
         with right:
             st.subheader("Latest signal")
             names = list(CRYPTO_STRATEGIES) if strat_choice == "all" else [strat_choice]

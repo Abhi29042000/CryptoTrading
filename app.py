@@ -138,7 +138,7 @@ with tab_chart:
     left, right = st.columns([3, 1])
     with left:
         st.plotly_chart(plot.candle_figure(df, ctx, pats, levels, shown, show_ema, show_vwap, show_pat, last_n,
-                                           title=f"{symbol} · {interval}"), use_container_width=True)
+                                           title=f"{symbol} · {interval}"), use_container_width=True, config=plot.PLOT_CONFIG)
     with right:
         st.subheader("Live signal")
         if pos:

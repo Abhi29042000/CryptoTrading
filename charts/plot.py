@@ -14,9 +14,14 @@ from analysis.trendlines import trend_lines
 
 BULL_PATTERN_COLOR, BEAR_PATTERN_COLOR, NEUTRAL = "#26a69a", "#ef5350", "#9e9e9e"
 
+# Pass as st.plotly_chart(fig, config=PLOT_CONFIG): mouse-wheel zoom, drag to pan, double-click to reset, drawing tools in the toolbar.
+PLOT_CONFIG = {"scrollZoom": True, "displaylogo": False, "doubleClick": "reset", "displayModeBar": True,
+               "modeBarButtonsToAdd": ["drawline", "drawopenpath", "drawrect", "eraseshape"],
+               "modeBarButtonsToRemove": ["lasso2d", "select2d"], "toImageButtonOptions": {"format": "png", "scale": 2}}
+
 
 def candle_figure(df: pd.DataFrame, ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame,
-                  positions=(), show_ema=True, show_vwap=True, show_patterns=True, last_n=200, title="", show_trendlines=True) -> go.Figure:
+                  positions=(), show_ema=True, show_vwap=True, show_patterns=True, last_n=200, title="", show_trendlines=True, skip_weekends=True) -> go.Figure:
     d, c, p = df.tail(last_n), ctx.tail(last_n), pats.tail(last_n)
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.78, 0.22], vertical_spacing=0.02)
     fig.add_trace(go.Candlestick(x=d.index, open=d.open, high=d.high, low=d.low, close=d.close, name="Price",
@@ -28,12 +33,16 @@ def candle_figure(df: pd.DataFrame, ctx: pd.DataFrame, pats: pd.DataFrame, level
         fig.add_trace(go.Scatter(x=c.index, y=c.vwap, name="VWAP", line=dict(width=1, dash="dot", color="#aa00ff")), row=1, col=1)
 
     # support / resistance
+    lo, hi = float(d.low.min()), float(d.high.max())
+    pad = (hi - lo) * 0.06
     for _, lv in levels.iterrows():
+        if not (lo - pad <= lv.level <= hi + pad):                     # skip levels far outside the view: they only add clutter
+            continue
         col = "#26a69a" if lv.kind == "support" else "#ef5350"
-        w = {"weak": 1, "medium": 1.6, "strong": 2.4}.get(str(lv.strength), 1)
-        fig.add_hline(y=lv.level, line=dict(color=col, width=w, dash="dash"), opacity=0.7, row=1, col=1,
-                      annotation_text=f"{'S' if lv.kind == 'support' else 'R'} {lv.level:.0f} ({lv.touches}x)",
-                      annotation_position="right", annotation_font_size=10, annotation_font_color=col)
+        w = {"weak": 1, "medium": 1.4, "strong": 2.0}.get(str(lv.strength), 1)
+        fig.add_hline(y=lv.level, line=dict(color=col, width=w, dash="dash"), opacity=0.55, row=1, col=1,
+                      annotation_text=f"{'Support' if lv.kind == 'support' else 'Resistance'} {lv.level:,.0f} ({lv.touches}x)",
+                      annotation_position="right", annotation_font_size=11, annotation_font_color=col)
 
     # auto trend lines (swing-pivot based)
     if show_trendlines:
@@ -74,9 +83,18 @@ def candle_figure(df: pd.DataFrame, ctx: pd.DataFrame, pats: pd.DataFrame, level
 
     colors = ["#26a69a" if cl >= op else "#ef5350" for cl, op in zip(d.close, d.open)]
     fig.add_trace(go.Bar(x=d.index, y=d.volume, marker_color=colors, name="Volume", showlegend=False), row=2, col=1)
-    fig.update_layout(title=title, height=720, xaxis_rangeslider_visible=False, template="plotly_dark",
-                      margin=dict(l=10, r=110, t=40, b=10), legend=dict(orientation="h", y=1.04))
-    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
+    fig.update_layout(title=title, height=780, xaxis_rangeslider_visible=False, template="plotly_dark",
+                      margin=dict(l=10, r=150, t=50, b=10), legend=dict(orientation="h", y=1.05),
+                      dragmode="pan", hovermode="x", uirevision=f"{title}|{last_n}",       # uirevision keeps the user's zoom across 30 s refreshes
+                      newshape=dict(line=dict(color="#ffd600", width=2)))
+    grid = "rgba(255,255,255,0.07)"
+    fig.update_xaxes(showgrid=True, gridcolor=grid, showspikes=True, spikemode="across", spikethickness=1, spikecolor="#888", spikedash="dot")
+    fig.update_yaxes(showgrid=True, gridcolor=grid, showspikes=True, spikethickness=1, spikecolor="#888", spikedash="dot",
+                     tickformat=",.0f", row=1, col=1)
+    fig.update_yaxes(range=[lo - pad, hi + pad], row=1, col=1)                              # start framed on price, not stretched by far-away levels
+    fig.update_xaxes(range=[d.index[0], x_end])
+    if skip_weekends:                                                                       # equity-style markets only; crypto trades 24/7
+        fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
     return fig
 
 
