@@ -33,6 +33,7 @@ class Position:
     strategy: str
     qty: int = 0
     reasons: list = field(default_factory=list)
+    trail: float = 0.0           # >0: trailing-stop distance in price units (crypto momentum); 0 = fixed stop
 
     def asdict(self):
         return asdict(self)

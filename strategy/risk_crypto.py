@@ -71,6 +71,7 @@ class TradePlan:
     fees_roundtrip_at_sl: float
     slippage_est: float
     reasons: tuple[str, ...] = field(default_factory=tuple)
+    trail_distance: float = 0.0    # >0: stop trails the best price by this much (never loosens); 0 = fixed stop
 
     def __bool__(self) -> bool:
         return True
@@ -181,7 +182,8 @@ def plan_trade(pos, capital: float, leverage: float, s: DeltaSettings, slippage_
                      effective_leverage=notional / capital, notional=notional, margin=notional / leverage,
                      liquidation_price=liq, liq_distance_pct=liq_dist / entry * 100, stop_distance=stop_dist,
                      risk_usd=stop_dist * qty + f_in + f_out + (entry + sl) * qty * slip, price_risk_usd=stop_dist * qty, fees_entry=f_in, fees_exit_sl=f_out, fees_roundtrip_at_sl=f_in + f_out,
-                     slippage_est=(entry + sl) * qty * slip, reasons=tuple(pos.reasons))
+                     slippage_est=(entry + sl) * qty * slip, reasons=tuple(pos.reasons),
+                     trail_distance=round_to_tick(float(getattr(pos, 'trail', 0.0) or 0.0), tick))
 
 
 # ------------------------------------------------------------------------------------------- daily gate

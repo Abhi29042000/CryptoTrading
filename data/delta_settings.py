@@ -111,6 +111,7 @@ class Strategy:
     atr_stop_clamp: tuple[float, float]
     min_rr: float
     min_score: float
+    require_confirmation: bool
     chop: Chop
     flows: Flows
 

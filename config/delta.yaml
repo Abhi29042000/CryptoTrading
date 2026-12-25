@@ -108,9 +108,10 @@ risk:
   default_capital_usd: 5000
 
 strategy:
-  strategies: [trend_pullback, breakout, reversal, vwap_pullback]
+  strategies: [trend_pullback, breakout, reversal, vwap_pullback, momentum]
   atr_stop_clamp: [1.0, 3.0]                     # [TUNING] stop distance clamped to 1.0-3.0 ATR (NSE default is 0.7-2.5)
   min_rr: 1.5
+  require_confirmation: true                     # [TUNING] enter only on the candle AFTER the trigger candle, and only if it confirms (see crypto_engine._confirm)
   min_score: 3.0                                 # after funding/OI adjustment
   chop:
     adx_period: 14

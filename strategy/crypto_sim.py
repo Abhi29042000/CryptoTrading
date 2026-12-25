@@ -133,6 +133,10 @@ def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, fin
     cv, n = plan.contract_value, plan.contracts
     tp1_n = int(math.floor(n * bt.tp1_close_fraction)) if n >= 2 else 0
     tp1_n = max(1, tp1_n) if n >= 2 else 0
+    trail = float(getattr(plan, "trail_distance", 0.0) or 0.0)
+    trailing = trail > 0                                                # trailing mode: no TP1 partial / breakeven jump
+    if trailing:
+        tp1_n = 0
 
     if _entry_override is None:
         entry_price = float(candles["open"].iloc[0]) * (1 + d * slip)   # adverse: pay up when long, sell lower when short
@@ -143,6 +147,7 @@ def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, fin
     t.fees += fee(n * cv * entry_price, entry_role, s)
     t.slippage += abs(entry_price - float(candles["open"].iloc[0])) * n * cv if _entry_override is None else 0.0
     sl_now, tp1_done = plan.sl, False
+    best = entry_price
     legs: list[tuple[pd.Timestamp, int]] = []
     op, hi, lo, cl = (candles[c].to_numpy() for c in ("open", "high", "low", "close"))
     ix = candles.index
@@ -163,17 +168,22 @@ def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, fin
         stop_hit = lo[j] <= sl_now if d == 1 else hi[j] >= sl_now
         if stop_hit:
             stop_px = min(sl_now, op[j]) if d == 1 else max(sl_now, op[j])     # a gap through the stop fills at the open
-            close_leg(j, t.remaining_contracts, stop_px, bt.sl_exit_role, "BE" if tp1_done else "SL", True)
-            t.exit_index, t.exit_reason = j, ("BE/SL" if tp1_done else "SL")
+            moved = (sl_now > plan.sl) if d == 1 else (sl_now < plan.sl)
+            tag = "TRAIL" if (trailing and moved) else ("BE/SL" if tp1_done else "SL")
+            close_leg(j, t.remaining_contracts, stop_px, bt.sl_exit_role, "BE" if tp1_done else tag, True)
+            t.exit_index, t.exit_reason = j, tag
             break
-        if not tp1_done and (hi[j] >= plan.tp1 if d == 1 else lo[j] <= plan.tp1):
+        if not trailing and not tp1_done and (hi[j] >= plan.tp1 if d == 1 else lo[j] <= plan.tp1):
             if tp1_n:
                 close_leg(j, tp1_n, plan.tp1, bt.tp_exit_role, "TP1", False)
             tp1_done, sl_now = True, entry_price                         # stop to breakeven (actual fill)
-        if tp1_done and (hi[j] >= plan.tp2 if d == 1 else lo[j] <= plan.tp2):
+        if (tp1_done or trailing) and (hi[j] >= plan.tp2 if d == 1 else lo[j] <= plan.tp2):
             close_leg(j, t.remaining_contracts, plan.tp2, bt.tp_exit_role, "TP2", False)
             t.exit_index, t.exit_reason = j, "TP2"
             break
+        if trailing:                                                     # ratchet AFTER this bar's stop check (pessimistic: same-bar high can't save you)
+            best = max(best, float(hi[j])) if d == 1 else min(best, float(lo[j]))
+            sl_now = max(sl_now, best - trail) if d == 1 else min(sl_now, best + trail)
         t.bars_held = j + 1
     if t.remaining_contracts > 0:
         timed_out = len(candles) >= bt.max_bars_in_trade

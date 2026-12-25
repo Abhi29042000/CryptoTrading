@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 BAND_K1, BAND_K2 = 1.5, 2.0
 VWAP_PULLBACK_SCORE = 4.0
 CRYPTO_STRATEGIES = {k: engine.STRATEGIES[k] for k in ("trend_pullback", "breakout", "reversal")}
+MOMENTUM_LOOKBACK, MOMENTUM_TRAIL_ATR, MOMENTUM_SCORE, MOMENTUM_TARGET_R = 6, 1.0, 3.5, 3.0
+CRYPTO_STRATEGIES["momentum"] = ("Small momentum burst: close breaks the last 6 bars' high/low with the EMA20/50 trend, a decent body closing near its extreme, volume at/above average; exits with a 1-ATR TRAILING stop")
 CRYPTO_STRATEGIES["vwap_pullback"] = ("24/7 VWAP pullback: price trending on one side of VWAP dips back to it and a rejection candle "
                                       "closes away from it (target: 1.5-sigma band)")
 
@@ -86,6 +88,36 @@ def _vwap_pullback(ctx: pd.DataFrame, levels, i: int) -> Optional[engine.Positio
                         target1=None if pd.isna(target) else float(target))
 
 
+def _momentum(ctx: pd.DataFrame, levels, i: int) -> Optional[engine.Position]:
+    r = ctx.iloc[i]
+    a, rng = float(r.atr), float(r.high - r.low)
+    if not np.isfinite(a) or a <= 0 or rng <= 0 or pd.isna(r.ema20) or pd.isna(r.ema50):
+        return None
+    prev = ctx.iloc[i - MOMENTUM_LOOKBACK: i]
+    body = abs(float(r.close - r.open))
+    vol_ok = bool(pd.isna(r.vol_ma) or r.volume >= r.vol_ma)
+    if body < 0.5 * a or not vol_ok:
+        return None
+    up = r.ema20 > r.ema50 and r.close > r.ema20 and r.close > prev.high.max() and (r.close - r.low) / rng >= 0.7 and r.close > r.open
+    dn = r.ema20 < r.ema50 and r.close < r.ema20 and r.close < prev.low.min() and (r.high - r.close) / rng >= 0.7 and r.close < r.open
+    if up == dn or (up and r.rsi >= 80) or (dn and r.rsi <= 20):
+        return None
+    side = "LONG" if up else "SHORT"
+    pos = engine._plan(side, ctx, i, levels, (1 if up else -1) * MOMENTUM_SCORE, "momentum",
+                       [f"Closed {'above' if up else 'below'} the last {MOMENTUM_LOOKBACK} bars' {'high' if up else 'low'} "
+                        f"with EMA20 {'>' if up else '<'} EMA50; body {body / a:.1f} ATR, volume {r.volume / r.vol_ma:.1f}x average"
+                        if pd.notna(r.vol_ma) and r.vol_ma else "Momentum break with EMA trend",
+                        f"Trailing stop {MOMENTUM_TRAIL_ATR:g} ATR behind the best price (starts at the initial stop, never loosens)"], 0, 1)
+    if pos is None:
+        return None
+    risk = abs(pos.entry - pos.sl)
+    far = pos.entry + (1 if up else -1) * MOMENTUM_TARGET_R * risk          # safety target; the trailing stop is the normal exit
+    pos.tp1 = pos.tp2 = float(far)
+    pos.rr = float(MOMENTUM_TARGET_R)
+    pos.trail = float(MOMENTUM_TRAIL_ATR * a)
+    return pos
+
+
 def may_fire(ctx: pd.DataFrame, pats: pd.DataFrame, i: int, strategy: str) -> bool:
     """Cheap NECESSARY conditions (numpy, no row access) so the expensive per-bar engine call is skipped on ~95% of bars.
     Each test is implied by the engine's own rule for that strategy, so this never removes a signal the engine would emit."""
@@ -106,20 +138,72 @@ def may_fire(ctx: pd.DataFrame, pats: pd.DataFrame, i: int, strategy: str) -> bo
     return True
 
 
+def _trigger(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str) -> Optional[engine.Position]:
+    """The strategy's raw setup on closed bar i (before confirmation, chop and score filters)."""
+    if i < 55 or not may_fire(ctx, pats, i, strategy):
+        return None
+    if strategy == "vwap_pullback":
+        return _vwap_pullback(ctx, levels, i)
+    if strategy == "momentum":
+        return _momentum(ctx, levels, i)
+    return engine.generate_signal(ctx, pats, levels, i=i, strategy=strategy, capital=0, lot=1)
+
+
+def _confirm(ctx: pd.DataFrame, trig: engine.Position, i: int, s: DeltaSettings) -> tuple[Optional[engine.Position], str]:
+    """Confirmation by the candle AFTER the trigger candle (bar i confirms a trigger on bar i-1). All must hold:
+      * it closes in the trade direction (bullish/bearish body) beyond the trigger candle's close;
+      * its low/high never touched the trigger's stop;
+      * price is still on the right side of VWAP and EMA20 (indicators agree);
+      * entry (this close) is not stretched: risk to the original stop <= the ATR stop clamp, and the target still pays >= min R:R.
+    Entry becomes this candle's close; the stop and target stay where the trigger put them."""
+    t, c = ctx.iloc[i - 1], ctx.iloc[i]
+    long = trig.side == "LONG"
+    d = 1 if long else -1
+    if d * (c.close - c.open) <= 0:
+        return None, f"confirmation candle closed {'down' if long else 'up'} (needs a {'bullish' if long else 'bearish'} close)"
+    if d * (c.close - t.close) <= 0:
+        return None, f"close {c.close:,.1f} did not move past the trigger close {t.close:,.1f}"
+    if (c.low <= trig.sl) if long else (c.high >= trig.sl):
+        return None, f"stop {trig.sl:,.1f} was touched"
+    for name, lvl in (("VWAP", c.vwap), ("EMA20", c.ema20)):
+        if pd.notna(lvl) and d * (c.close - lvl) <= 0:
+            return None, f"close is {'below' if long else 'above'} {name} {lvl:,.1f}"
+    risk = d * (c.close - trig.sl)
+    hi = float(ctx.attrs.get("atr_clamp", (1.0, 3.0))[1]) * float(c.atr)
+    if risk <= 0 or risk > hi:
+        return None, f"entry too extended: {risk:,.1f} from the stop (max {hi:,.1f})"
+    reward = d * (trig.tp1 - c.close)
+    rr = reward / risk
+    if reward <= 0 or rr < s.strategy.min_rr - 1e-9:
+        return None, f"target {trig.tp1:,.1f} now pays only {rr:.2f}R (min {s.strategy.min_rr:g})"
+    pos = engine.Position(trig.side, ctx.index[i], float(c.close), trig.sl, trig.tp1, trig.tp2, round(float(rr), 2), trig.score,
+                          trig.strategy, 0, list(trig.reasons) + [f"Confirmed by the next candle ({ctx.index[i]:%H:%M} UTC): closed {'higher' if long else 'lower'}, "
+                                                                  f"{'above' if long else 'below'} VWAP and EMA20"], trig.trail)
+    return pos, ""
+
+
 def crypto_signal_ex(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str,
                      s: DeltaSettings) -> tuple[Optional[engine.Position], Optional[str]]:
-    """(position, None) if a signal fires on bar i, else (None, reason-or-None). Uses data up to bar i only."""
+    """(position, None) if a signal fires on bar i, else (None, reason-or-None). Uses data up to bar i only.
+    With strategy.require_confirmation (default) a trigger on bar i-1 only becomes a signal if bar i confirms it."""
     if strategy not in CRYPTO_STRATEGIES:
         raise ValueError(f"unknown crypto strategy {strategy!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
     i = i % len(ctx)
     if i < 55:
         return None, None
-    if not may_fire(ctx, pats, i, strategy):
-        return None, None
-    if strategy == "vwap_pullback":
-        pos = _vwap_pullback(ctx, levels, i)
+    if s.strategy.require_confirmation:
+        trig = _trigger(ctx, pats, levels, i - 1, strategy)
+        if trig is None:
+            if i == len(ctx) - 1:                                  # live bar: tell the user a setup is forming
+                forming = _trigger(ctx, pats, levels, i, strategy)
+                if forming is not None:
+                    return None, (f"{strategy} {forming.side}: trigger candle just closed; waiting for the NEXT candle to confirm before any entry")
+            return None, None
+        pos, why = _confirm(ctx, trig, i, s)
+        if pos is None:
+            return None, f"{strategy} {trig.side}: trigger at {ctx.index[i - 1]:%H:%M} UTC not confirmed: {why}"
     else:
-        pos = engine.generate_signal(ctx, pats, levels, i=i, strategy=strategy, capital=0, lot=1)
+        pos = _trigger(ctx, pats, levels, i, strategy)
     if pos is None:
         return None, None
     chop = chop_reason(ctx, i, s)
