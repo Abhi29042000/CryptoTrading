@@ -95,11 +95,11 @@ live:
 usd_inr: 88.0                                    # [TUNING] FIXED display rate for the INR equity curve - set it to today's rate yourself
 
 risk:
-  max_leverage: 3                                # HARD CAP. UI slider max and engine rejection both read this
+  max_leverage: 10                                # HARD CAP. UI slider max and engine rejection both read this
   default_leverage: 2
   risk_per_trade_pct: 1.0                        # % of capital risked per trade (stop distance + round-trip fees)
   daily_loss_limit_pct: 3.0                      # no new signals for the rest of the UTC day once realised loss >= this % of day-start capital
-  max_trades_per_day: 3
+  max_trades_per_day: 10
   cooldown_after_consecutive_losses: 2
   cooldown_minutes: 240
   max_concurrent_positions: 1
@@ -111,7 +111,7 @@ strategy:
   strategies: [trend_pullback, breakout, reversal, vwap_pullback]
   atr_stop_clamp: [1.0, 3.0]                     # [TUNING] stop distance clamped to 1.0-3.0 ATR (NSE default is 0.7-2.5)
   min_rr: 1.5
-  min_score: 3.0                                 # after funding/OI adjustment
+  min_score: 2.0                                 # after funding/OI adjustment
   chop:
     adx_period: 14
     adx_min: 18                                  # skip when ADX is below this
