@@ -13,7 +13,10 @@ from data import delta_settings as ds
 from strategy import crypto_engine as ce
 from strategy import engine
 
-S = ds.load_settings()
+import dataclasses
+_S0 = ds.load_settings()
+# these tests exercise the raw trigger + chop/score filters, so confirmation is switched off here (tested in test_confirmation.py)
+S = dataclasses.replace(_S0, strategy=dataclasses.replace(_S0.strategy, require_confirmation=False))
 F = S.strategy.flows
 
 

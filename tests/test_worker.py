@@ -13,7 +13,10 @@ from data.feeds import ReplayFeed, Snapshot
 from paper.journal import Journal
 from strategy import risk_crypto as rc
 
-S = ds.load_settings()
+import dataclasses
+_S0 = ds.load_settings()
+# worker plumbing tests need a steady stream of signals; candle confirmation (tested in test_confirmation.py) removes ~90% of them
+S = dataclasses.replace(_S0, strategy=dataclasses.replace(_S0.strategy, require_confirmation=False))
 CFG = ds.Alerts(terminal=True, sound=False, desktop=False, telegram=False, banner_minutes=60)
 BAR = pd.Timedelta(minutes=15)
 DF = synthetic.make_btc(400, seed=11)

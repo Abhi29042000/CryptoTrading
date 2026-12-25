@@ -85,6 +85,9 @@ def _card(plan: rc.TradePlan, s) -> None:
     c7.metric("Liquidation (est.)", f"{plan.liquidation_price:,.1f}", f"{plan.liq_distance_pct:.1f}% away", delta_color="off")
     c8.metric("Contracts", f"{plan.contracts} × {plan.contract_value} BTC")
     c9.metric("Risk (1R)", f"${plan.risk_usd:,.2f}")
+    if getattr(plan, "trail_distance", 0):
+        st.info(f"Trailing stop: follows the best price by {plan.trail_distance:,.1f} (≈1 ATR); starts at the stop above and never loosens. "
+                f"TP {plan.tp1:,.1f} is only a far safety target.")
     st.caption(f"Fees: entry ${plan.fees_entry:,.2f} + exit at stop ${plan.fees_exit_sl:,.2f} = ${plan.fees_roundtrip_at_sl:,.2f} (incl. GST) · "
                f"slippage est. ${plan.slippage_est:,.2f} · effective leverage {plan.effective_leverage:.2f}x · funding extra while held")
     with st.expander("Why?", True):

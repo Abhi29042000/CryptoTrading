@@ -135,6 +135,9 @@ class DeltaTestnetTrader:
         body = {"product_id": pid, "size": int(plan.contracts), "side": "buy" if plan.side == "LONG" else "sell",
                 "order_type": "market_order", "bracket_stop_loss_price": str(plan.sl), "bracket_take_profit_price": str(plan.tp1),
                 "bracket_stop_trigger_method": "last_traded_price", "client_order_id": f"td-{int(self._clock().timestamp())}"}
+        trail = float(getattr(plan, "trail_distance", 0.0) or 0.0)
+        if trail > 0:                                                    # UNVERIFIED field name: check on the first testnet order
+            body["bracket_trail_amount"] = str(trail)
         result = self._call("POST", "/orders", body=body)
         self._record("place_bracket", body, result)
         return result
