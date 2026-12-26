@@ -1,5 +1,18 @@
-"""Alert texts (plain text, safe for terminal, desktop notifications and Telegram)."""
+"""Alert texts (plain text, safe for terminal, desktop notifications and Telegram).
+
+Wording rule (deliberate, do not blur): "invalidated" means a setup that was already journaled and then died before
+entry (format_invalidated). A trigger that failed the confirmation rules is "failed confirmation"; one that confirmed
+but could not be sized or was filtered out is "confirmed, but not tradeable". The three are different events and the
+texts never use each other's words.
+
+Only the CONFIRMED text contains " | LONG" / " | SHORT"; the other tiers use a middle dot, so a reader (or a test) can
+tell a tradeable alert from an informational one at a glance.
+"""
 from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -9,6 +22,83 @@ from alerts.validate import chase_limit
 def _p(x: float) -> str:
     s = f"{x:,.1f}"
     return s[:-2] if s.endswith(".0") else s
+
+
+@dataclass(frozen=True)
+class AlertContext:
+    """Everything the tier texts need beyond the signal itself. Times are formatted in `tz`; nothing stored is ever local."""
+    symbol: str
+    timeframe: str
+    tz: str = "UTC"
+    usd_inr: float = 1.0
+    risk_pct: float = 1.0
+    drift_pct: float = 0.3                 # config risk.max_price_drift_pct - the same limit delta_trader enforces
+    trades_today: int = 0
+    max_trades: int = 3
+    daily_pnl_usd: float = 0.0
+    expiry: Optional[pd.Timestamp] = None  # when the setup stops being actionable (next candle close)
+
+
+def fmt_time(ts, tz: str = "UTC") -> str:
+    """UTC timestamp -> 'HH:MM IST' in the display zone. Display only: never feed this back into a key or a comparison."""
+    if ts is None:
+        return "n/a"
+    t = pd.Timestamp(ts)
+    t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+    local = t.tz_convert(ZoneInfo(tz))
+    return f"{local:%H:%M} {local:%Z}".strip()
+
+
+def _head(label: str, side: str, strategy: str, c: AlertContext) -> str:
+    return f"{label} \u00b7 {c.symbol} {c.timeframe} \u00b7 {side} ({strategy})"
+
+
+def format_setup_forming(o, c: AlertContext) -> str:
+    """A trigger candle closed. NOT an entry - the next candle decides."""
+    return (f"{_head('SETUP FORMING', o.side, o.strategy, c)}\n"
+            f"Trigger candle closed {fmt_time(o.trigger_time, c.tz)}. No entry yet: the next candle must confirm it.\n"
+            f"Decision when that candle closes, about {fmt_time(o.next_close, c.tz)}. Do nothing until then.")
+
+
+def format_not_confirmed(o, c: AlertContext) -> str:
+    """Either a confirmation rule failed, or it confirmed and then could not be traded. Never called 'invalidated'."""
+    if o.stage == "not_confirmed":
+        return (f"{_head('NOT CONFIRMED', o.side, o.strategy, c)}\n"
+                f"Trigger from {fmt_time(o.trigger_time, c.tz)} failed confirmation: {o.detail}\n"
+                f"No trade. The setup is finished; nothing to place or cancel.")
+    return (f"{_head('NO TRADE', o.side, o.strategy, c)}\n"
+            f"Trigger from {fmt_time(o.trigger_time, c.tz)} was confirmed, but is not tradeable: {o.detail}\n"
+            f"No trade. Confirmation passed; the setup was dropped after it.")
+
+
+def format_confirmed(plan, c: AlertContext, score: float | None = None) -> str:
+    """The only tradeable tier: confirmed AND sized by the risk engine."""
+    long = plan.side == "LONG"
+    lo, hi = plan.entry * (1 - c.drift_pct / 100), plan.entry * (1 + c.drift_pct / 100)
+    stop_pct = plan.stop_distance / plan.entry * 100
+    trail = float(getattr(plan, "trail_distance", 0.0) or 0.0)
+    lines = [
+        f"{c.symbol} {c.timeframe} | {plan.side} ({plan.strategy}) | confirmed {fmt_time(plan.time, c.tz)}",
+        f"Entry {_p(plan.entry)} | SL {_p(plan.sl)} ({'-' if long else '+'}{stop_pct:.2f}%) | TP1 {_p(plan.tp1)} ({plan.rr:g}R)"
+        + (f" | Trailing stop {_p(trail)}" if trail > 0 else f" | TP2 {_p(plan.tp2)}"),
+        f"Size {plan.qty_btc:.3f} BTC ({plan.contracts} contracts) | Leverage {plan.leverage:g}x | "
+        f"Risk {c.risk_pct:g}% = ${plan.risk_usd:,.2f} (\u20b9{plan.risk_usd * c.usd_inr:,.0f}) | Score {(score if score is not None else plan.score):+g}",
+        "Why: " + ("; ".join(plan.reasons) if plan.reasons else "n/a"),
+        f"Valid while price stays within {c.drift_pct:g}% of entry ({_p(lo)}-{_p(hi)})"
+        + (f" and until {fmt_time(c.expiry, c.tz)}, when the next candle closes." if c.expiry is not None else "."),
+        f"Today: {c.trades_today}/{c.max_trades} trades | realised P&L ${c.daily_pnl_usd:+,.2f}",
+        "Place the stop-loss on the exchange.",
+    ]
+    if trail > 0:
+        lines.insert(-1, f"Trailing stop starts at {_p(plan.sl)} and only tightens; TP1 is a far safety target.")
+    return "\n".join(lines)
+
+
+def format_paused(c: AlertContext, since: str = "") -> str:
+    """Sent while alerts are paused, so silence is never mistaken for a quiet market."""
+    return (f"ALERTS PAUSED \u00b7 {c.symbol} {c.timeframe}\n"
+            f"Setups are still being evaluated and journaled; only delivery is paused{(' since ' + since) if since else ''}.\n"
+            "Suppressed alerts are dropped, not queued. Resume to start receiving them again.")
 
 
 def format_alert(plan, atr: float, symbol: str, timeframe: str, candle_close: pd.Timestamp, usd_inr: float,
@@ -31,10 +121,22 @@ def format_invalidated(row, reason: str, symbol: str, timeframe: str) -> str:
 
 
 def format_heartbeat(symbol: str, timeframe: str, price: float, last_candle: pd.Timestamp, trades_today: int, max_trades: int,
-                     open_trades: int, hours: float) -> str:
+                     open_trades: int, hours: float, feed_status: str = "") -> str:
+    """`feed_status` e.g. "ok, polled 20s ago" - so a heartbeat also tells you the data is still arriving."""
     return (f"Heartbeat {symbol} {timeframe} | no setup in the last {hours:g}h | worker alive\n"
             f"Last price {_p(price)} | last closed candle {last_candle:%Y-%m-%d %H:%M} UTC | "
-            f"trades today {trades_today}/{max_trades} | open paper trades {open_trades}")
+            f"trades today {trades_today}/{max_trades} | open paper trades {open_trades}"
+            + (f"\nFeed: {feed_status}" if feed_status else ""))
+
+
+def format_started(c: AlertContext, strategies: tuple[str, ...], env: str, restarted: bool, previous: str = "",
+                   charts: str = "off", bot: str = "off", paused: bool = False) -> str:
+    """Sent when the worker starts. A restart you did not expect is a health event, so this is never suppressed."""
+    head = "WORKER RESTARTED" if restarted else "WORKER STARTED"
+    return (f"{head} \u00b7 {c.symbol} {c.timeframe} ({env})\n"
+            + (f"Previous start: {previous}\n" if restarted and previous else "")
+            + f"Strategies: {', '.join(strategies)}\nCharts: {charts} | Buttons and commands: {bot}"
+            + ("\nALERTS ARE PAUSED (send /resume to receive setups)." if paused else ""))
 
 
 def format_problem(kind: str, symbol: str, timeframe: str, detail: str) -> str:

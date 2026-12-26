@@ -12,6 +12,7 @@ Position sizing is NOT done here - see strategy/risk_crypto.py.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
@@ -149,75 +150,139 @@ def _trigger(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int
     return engine.generate_signal(ctx, pats, levels, i=i, strategy=strategy, capital=0, lot=1)
 
 
+CONFIRM_RULES = ("direction", "follow_through", "stop_touched", "vwap", "ema20", "extended", "reward")
+
+
+@dataclass(frozen=True)
+class SignalOutcome:
+    """What a strategy did on one closed candle - the structured form the alert worker needs.
+
+    stage: none          nothing happened
+           forming       a trigger candle just closed; the NEXT candle decides (no entry yet)
+           not_confirmed a confirmation rule failed      -> failed_rule is one of CONFIRM_RULES
+           not_tradeable confirmation passed but the setup was dropped (chop / score, or the worker's
+                         live-price and risk checks) -> NOT a confirmation failure; word it differently
+           confirmed     a tradeable Position
+    `message` reproduces the legacy crypto_signal_ex() reason string verbatim, so that wrapper is unchanged."""
+    stage: str
+    strategy: str
+    side: str = ""
+    position: Optional[engine.Position] = None
+    trigger_time: Optional[pd.Timestamp] = None      # open time of the TRIGGER candle
+    confirm_time: Optional[pd.Timestamp] = None      # open time of the candle that confirmed / refused it
+    next_close: Optional[pd.Timestamp] = None        # when the confirming candle closes (stage 'forming' only)
+    failed_rule: str = ""
+    detail: str = ""
+    message: str = ""
+    prospect: Optional[engine.Position] = None       # a 'forming' trigger's would-be levels, for the chart ONLY. Never a signal.
+
+
+def _confirm_detail(ctx: pd.DataFrame, trig: engine.Position, i: int, s: DeltaSettings) -> tuple[Optional[engine.Position], str, str]:
+    """(position, failed_rule, why). See _confirm for the rules; this adds the machine-readable rule key."""
+    pos, why = None, ""
+    rule = ""
+    t, c = ctx.iloc[i - 1], ctx.iloc[i]
+    long = trig.side == "LONG"
+    d = 1 if long else -1
+    if d * (c.close - c.open) <= 0:
+        return None, "direction", f"confirmation candle closed {'down' if long else 'up'} (needs a {'bullish' if long else 'bearish'} close)"
+    if d * (c.close - t.close) <= 0:
+        return None, "follow_through", f"close {c.close:,.1f} did not move past the trigger close {t.close:,.1f}"
+    if (c.low <= trig.sl) if long else (c.high >= trig.sl):
+        return None, "stop_touched", f"stop {trig.sl:,.1f} was touched"
+    for name, lvl, key in (("VWAP", c.vwap, "vwap"), ("EMA20", c.ema20, "ema20")):
+        if pd.notna(lvl) and d * (c.close - lvl) <= 0:
+            return None, key, f"close is {'below' if long else 'above'} {name} {lvl:,.1f}"
+    risk = d * (c.close - trig.sl)
+    hi = float(ctx.attrs.get("atr_clamp", (1.0, 3.0))[1]) * float(c.atr)
+    if risk <= 0 or risk > hi:
+        return None, "extended", f"entry too extended: {risk:,.1f} from the stop (max {hi:,.1f})"
+    reward = d * (trig.tp1 - c.close)
+    rr = reward / risk
+    if reward <= 0 or rr < s.strategy.min_rr - 1e-9:
+        return None, "reward", f"target {trig.tp1:,.1f} now pays only {rr:.2f}R (min {s.strategy.min_rr:g})"
+    pos = engine.Position(trig.side, ctx.index[i], float(c.close), trig.sl, trig.tp1, trig.tp2, round(float(rr), 2), trig.score,
+                          trig.strategy, 0, list(trig.reasons) + [f"Confirmed by the next candle ({ctx.index[i]:%H:%M} UTC): closed {'higher' if long else 'lower'}, "
+                                                                  f"{'above' if long else 'below'} VWAP and EMA20"], trig.trail)
+    return pos, rule, why
+
+
 def _confirm(ctx: pd.DataFrame, trig: engine.Position, i: int, s: DeltaSettings) -> tuple[Optional[engine.Position], str]:
     """Confirmation by the candle AFTER the trigger candle (bar i confirms a trigger on bar i-1). All must hold:
       * it closes in the trade direction (bullish/bearish body) beyond the trigger candle's close;
       * its low/high never touched the trigger's stop;
       * price is still on the right side of VWAP and EMA20 (indicators agree);
       * entry (this close) is not stretched: risk to the original stop <= the ATR stop clamp, and the target still pays >= min R:R.
-    Entry becomes this candle's close; the stop and target stay where the trigger put them."""
-    t, c = ctx.iloc[i - 1], ctx.iloc[i]
-    long = trig.side == "LONG"
-    d = 1 if long else -1
-    if d * (c.close - c.open) <= 0:
-        return None, f"confirmation candle closed {'down' if long else 'up'} (needs a {'bullish' if long else 'bearish'} close)"
-    if d * (c.close - t.close) <= 0:
-        return None, f"close {c.close:,.1f} did not move past the trigger close {t.close:,.1f}"
-    if (c.low <= trig.sl) if long else (c.high >= trig.sl):
-        return None, f"stop {trig.sl:,.1f} was touched"
-    for name, lvl in (("VWAP", c.vwap), ("EMA20", c.ema20)):
-        if pd.notna(lvl) and d * (c.close - lvl) <= 0:
-            return None, f"close is {'below' if long else 'above'} {name} {lvl:,.1f}"
-    risk = d * (c.close - trig.sl)
-    hi = float(ctx.attrs.get("atr_clamp", (1.0, 3.0))[1]) * float(c.atr)
-    if risk <= 0 or risk > hi:
-        return None, f"entry too extended: {risk:,.1f} from the stop (max {hi:,.1f})"
-    reward = d * (trig.tp1 - c.close)
-    rr = reward / risk
-    if reward <= 0 or rr < s.strategy.min_rr - 1e-9:
-        return None, f"target {trig.tp1:,.1f} now pays only {rr:.2f}R (min {s.strategy.min_rr:g})"
-    pos = engine.Position(trig.side, ctx.index[i], float(c.close), trig.sl, trig.tp1, trig.tp2, round(float(rr), 2), trig.score,
-                          trig.strategy, 0, list(trig.reasons) + [f"Confirmed by the next candle ({ctx.index[i]:%H:%M} UTC): closed {'higher' if long else 'lower'}, "
-                                                                  f"{'above' if long else 'below'} VWAP and EMA20"], trig.trail)
-    return pos, ""
+    Entry becomes this candle's close; the stop and target stay where the trigger put them.
+    (position, why) form; _confirm_detail also returns the rule key.)"""
+    pos, _rule, why = _confirm_detail(ctx, trig, i, s)
+    return pos, why
 
 
-def crypto_signal_ex(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str,
-                     s: DeltaSettings) -> tuple[Optional[engine.Position], Optional[str]]:
-    """(position, None) if a signal fires on bar i, else (None, reason-or-None). Uses data up to bar i only.
-    With strategy.require_confirmation (default) a trigger on bar i-1 only becomes a signal if bar i confirms it."""
-    if strategy not in CRYPTO_STRATEGIES:
-        raise ValueError(f"unknown crypto strategy {strategy!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
-    i = i % len(ctx)
-    if i < 55:
-        return None, None
-    if s.strategy.require_confirmation:
-        trig = _trigger(ctx, pats, levels, i - 1, strategy)
-        if trig is None:
-            if i == len(ctx) - 1:                                  # live bar: tell the user a setup is forming
-                forming = _trigger(ctx, pats, levels, i, strategy)
-                if forming is not None:
-                    return None, (f"{strategy} {forming.side}: trigger candle just closed; waiting for the NEXT candle to confirm before any entry")
-            return None, None
-        pos, why = _confirm(ctx, trig, i, s)
-        if pos is None:
-            return None, f"{strategy} {trig.side}: trigger at {ctx.index[i - 1]:%H:%M} UTC not confirmed: {why}"
-    else:
-        pos = _trigger(ctx, pats, levels, i, strategy)
-    if pos is None:
-        return None, None
+def _filters(pos: engine.Position, ctx: pd.DataFrame, i: int, s: DeltaSettings, strategy: str,
+             trigger_time, confirm_time) -> SignalOutcome:
+    """Chop and score filters, applied to a trigger/confirmed position at bar i. Failing these is NOT a confirmation
+    failure, so the outcome is 'not_tradeable' and the alert text must word it differently."""
     chop = chop_reason(ctx, i, s)
     if chop:
-        return None, f"{strategy} {pos.side}: skipped, {chop}"
+        return SignalOutcome("not_tradeable", strategy, pos.side, None, trigger_time, confirm_time,
+                             failed_rule="chop", detail=chop, message=f"{strategy} {pos.side}: skipped, {chop}")
     f = s.strategy.flows
     snap = snapshot_at(ctx, i, f.oi_lookback_bars)
     delta, notes = flow_adjustment(pos.side, snap, f)
     mag = abs(pos.score) + delta
     if mag < s.strategy.min_score - 1e-9:
-        return None, f"{strategy} {pos.side}: score {abs(pos.score):g}{delta:+g} = {mag:g} < {s.strategy.min_score:g} ({'; '.join(notes) or 'flows'})"
+        detail = (f"score {abs(pos.score):g}{delta:+g} = {mag:g} < {s.strategy.min_score:g} ({'; '.join(notes) or 'flows'})")
+        return SignalOutcome("not_tradeable", strategy, pos.side, None, trigger_time, confirm_time,
+                             failed_rule="score", detail=detail, message=f"{strategy} {pos.side}: {detail}")
     pos.score = round(float(np.sign(pos.score) * mag), 2)
     pos.reasons = list(pos.reasons) + notes
-    return pos, None
+    return SignalOutcome("confirmed", strategy, pos.side, pos, trigger_time, confirm_time)
+
+
+def crypto_signal_detail(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str,
+                         s: DeltaSettings) -> list[SignalOutcome]:
+    """Everything that happened for `strategy` on closed bar i, newest-decision first (see SignalOutcome).
+
+    Usually one outcome. Two when bar i both refuses the trigger from bar i-1 AND is itself a new trigger -
+    the caller must hear about both. The extra 'forming' outcome is only produced for the live (last) bar, so
+    backtests pay nothing for it. crypto_signal_ex() is the legacy 2-tuple view of element 0."""
+    if strategy not in CRYPTO_STRATEGIES:
+        raise ValueError(f"unknown crypto strategy {strategy!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
+    i = i % len(ctx)
+    nothing = [SignalOutcome("none", strategy)]
+    if i < 55:
+        return nothing
+    if not s.strategy.require_confirmation:
+        pos = _trigger(ctx, pats, levels, i, strategy)
+        return nothing if pos is None else [_filters(pos, ctx, i, s, strategy, ctx.index[i], None)]
+
+    trig = _trigger(ctx, pats, levels, i - 1, strategy)
+    forming: list[SignalOutcome] = []
+    if i == len(ctx) - 1:                                          # live bar: a trigger here decides on the NEXT candle
+        f = _trigger(ctx, pats, levels, i, strategy)
+        if f is not None:
+            bar = ctx.index[i] - ctx.index[i - 1]
+            forming = [SignalOutcome("forming", strategy, f.side, None, ctx.index[i], None, ctx.index[i] + 2 * bar,
+                                     message=f"{strategy} {f.side}: trigger candle just closed; waiting for the NEXT candle "
+                                             f"to confirm before any entry", prospect=f)]
+    if trig is None:
+        return forming or nothing
+    pos, rule, why = _confirm_detail(ctx, trig, i, s)
+    if pos is None:
+        return [SignalOutcome("not_confirmed", strategy, trig.side, None, ctx.index[i - 1], ctx.index[i], failed_rule=rule,
+                              detail=why,
+                              message=f"{strategy} {trig.side}: trigger at {ctx.index[i - 1]:%H:%M} UTC not confirmed: {why}")] + forming
+    return [_filters(pos, ctx, i, s, strategy, ctx.index[i - 1], ctx.index[i])] + forming
+
+
+def crypto_signal_ex(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataFrame, i: int, strategy: str,
+                     s: DeltaSettings) -> tuple[Optional[engine.Position], Optional[str]]:
+    """(position, None) if a signal fires on bar i, else (None, reason-or-None). Uses data up to bar i only.
+    With strategy.require_confirmation (default) a trigger on bar i-1 only becomes a signal if bar i confirms it.
+    Legacy 2-tuple view of crypto_signal_detail()[0]; unchanged for the app, the paper runner and the backtest."""
+    o = crypto_signal_detail(ctx, pats, levels, i, strategy, s)[0]
+    return o.position, (o.message or None)
 
 
 def crypto_signal(ctx, pats, levels, i, strategy, s) -> Optional[engine.Position]:

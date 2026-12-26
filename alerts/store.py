@@ -16,9 +16,19 @@ CREATE TABLE IF NOT EXISTS signals_seen (
 );
 CREATE TABLE IF NOT EXISTS alerts (
     id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, kind TEXT NOT NULL,      -- alert | invalidated | heartbeat | api_failure | stale | recovered
-    symbol TEXT, timeframe TEXT, strategy TEXT, side TEXT, candle_time TEXT, trade_id INTEGER, text TEXT NOT NULL, delivered TEXT
+    symbol TEXT, timeframe TEXT, strategy TEXT, side TEXT, candle_time TEXT, trade_id INTEGER, text TEXT NOT NULL, delivered TEXT,
+    rule TEXT                                                  -- failed confirmation rule / filter name (digest groups by it)
 );
 CREATE TABLE IF NOT EXISTS worker_kv (key TEXT PRIMARY KEY, value TEXT);
+-- delivery queue: an alert survives a Telegram outage instead of being lost in a swallowed exception (see alerts/outbox.py)
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, kind TEXT NOT NULL,
+    dedupe_key TEXT NOT NULL UNIQUE,                        -- kind|strategy|side|trigger candle: one delivery per event, ever
+    text TEXT NOT NULL, state TEXT NOT NULL,                -- queued | sent | failed
+    attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT NOT NULL, last_error TEXT,
+    delivered TEXT, updated_at TEXT,
+    image BLOB, buttons TEXT                                -- optional chart PNG and inline-keyboard JSON (Telegram only)
+);
 """
 
 
@@ -34,6 +44,9 @@ class AlertStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.executescript(SCHEMA)
+            for table, col, decl in (("alerts", "rule", "TEXT"), ("outbox", "image", "BLOB"), ("outbox", "buttons", "TEXT")):
+                if col not in [r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()]:     # databases from Phase 1
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
 
     @contextmanager
     def _conn(self) -> Iterator[sqlite3.Connection]:
@@ -48,6 +61,12 @@ class AlertStore:
         finally:
             if self._mem is None:
                 c.close()
+
+    @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        """The same connection/transaction helper, for sibling stores in this file (alerts/outbox.py)."""
+        with self._conn() as c:
+            yield c
 
     # -------------------------------------------------------------- de-duplication
     def reserve(self, symbol: str, timeframe: str, strategy: str, candle_time) -> bool:
@@ -69,12 +88,12 @@ class AlertStore:
 
     # -------------------------------------------------------------- messages
     def log_message(self, kind: str, text: str, symbol: str = "", timeframe: str = "", strategy: str = "", side: str = "",
-                    candle_time=None, trade_id: Optional[int] = None, delivered: str = "", at=None) -> int:
+                    candle_time=None, trade_id: Optional[int] = None, delivered: str = "", at=None, rule: str = "") -> int:
         with self._conn() as c:
-            cur = c.execute("INSERT INTO alerts (created_at, kind, symbol, timeframe, strategy, side, candle_time, trade_id, text, delivered) "
-                            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            cur = c.execute("INSERT INTO alerts (created_at, kind, symbol, timeframe, strategy, side, candle_time, trade_id, text, delivered, rule) "
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                             [pd.Timestamp(at).isoformat() if at is not None else _now(), kind, symbol, timeframe, strategy, side,
-                             None if candle_time is None else pd.Timestamp(candle_time).isoformat(), trade_id, text, delivered])
+                             None if candle_time is None else pd.Timestamp(candle_time).isoformat(), trade_id, text, delivered, rule or ""])
             return int(cur.lastrowid)
 
     def messages(self, kinds: tuple[str, ...] | None = None, limit: int = 50) -> pd.DataFrame:
@@ -85,6 +104,25 @@ class AlertStore:
         with self._conn() as c:
             df = pd.DataFrame([dict(r) for r in c.execute(q + " ORDER BY id DESC LIMIT ?", [*args, limit])])
         return df
+
+    def last_alert_id(self) -> int:
+        with self._conn() as c:
+            return int(c.execute("SELECT COALESCE(MAX(id), 0) FROM alerts").fetchone()[0])
+
+    def count_alerts_after(self, alert_id: int, delivered: str) -> int:
+        """How many alerts were logged after `alert_id` with this `delivered` value. Row ids only ever grow, so this does not
+        depend on any clock (the worker's feed clock and the wall clock differ in replay and can differ by a poll in live use)."""
+        with self._conn() as c:
+            return int(c.execute("SELECT COUNT(*) FROM alerts WHERE id > ? AND delivered = ?", [int(alert_id), delivered]).fetchone()[0])
+
+    def alerts_between(self, start, end) -> pd.DataFrame:
+        """Every logged alert with created_at in [start, end), INCLUDING the ones that quiet hours or a pause kept from being
+        delivered (their `delivered` says 'suppressed:...'). This is what the digest and /today are built from."""
+        cols = ["id", "created_at", "kind", "strategy", "side", "trade_id", "delivered", "rule"]
+        with self._conn() as c:
+            rows = c.execute(f"SELECT {', '.join(cols)} FROM alerts WHERE created_at >= ? AND created_at < ? ORDER BY id",
+                             [pd.Timestamp(start).isoformat(), pd.Timestamp(end).isoformat()]).fetchall()
+        return pd.DataFrame([dict(r) for r in rows], columns=cols)
 
     # -------------------------------------------------------------- key/value (heartbeat, failure counters)
     def get(self, key: str, default: Optional[str] = None) -> Optional[str]:

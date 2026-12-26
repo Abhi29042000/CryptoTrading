@@ -128,14 +128,19 @@ def _execute_panel(plan: rc.TradePlan, s) -> None:
 
 def _alert_banner(store: AlertStore, minutes: int) -> None:
     """Newest worker alert (and any worker health problem) from the shared SQLite file, as a banner above everything."""
-    msgs = store.messages(("alert", "invalidated", "api_failure", "stale"), limit=8)
+    msgs = store.messages(("alert", "confirmed", "setup_forming", "not_confirmed", "not_tradeable", "invalidated",
+                           "api_failure", "stale", "paused"), limit=8)
     if msgs.empty:
         return
     msgs["age"] = (pd.Timestamp.now(tz="UTC") - pd.to_datetime(msgs.created_at, utc=True)).dt.total_seconds() / 60
     msgs = msgs[msgs.age <= minutes]
     for r in msgs.head(3).itertuples():
-        head = {"alert": "🔔 NEW SETUP", "invalidated": "⚠️ SETUP INVALIDATED", "api_failure": "🔴 DATA/API FAILURE", "stale": "🔴 STALE DATA"}[r.kind]
-        (st.error if r.kind in ("api_failure", "stale") else st.warning if r.kind == "invalidated" else st.success)(f"**{head}** · {r.age:.0f} min ago")
+        head = {"alert": "🔔 NEW SETUP", "confirmed": "🔔 CONFIRMED SETUP", "setup_forming": "⏳ SETUP FORMING",
+                "not_confirmed": "🚫 NOT CONFIRMED", "not_tradeable": "🚫 NO TRADE", "invalidated": "⚠️ SETUP INVALIDATED",
+                "api_failure": "🔴 DATA/API FAILURE", "stale": "🔴 STALE DATA", "paused": "⏸️ ALERTS PAUSED"}[r.kind]
+        box = (st.error if r.kind in ("api_failure", "stale") else st.warning if r.kind in ("invalidated", "paused") else
+               st.info if r.kind in ("setup_forming", "not_confirmed", "not_tradeable") else st.success)
+        box(f"**{head}** · {r.age:.0f} min ago")
         st.code(r.text, language=None)
 
 

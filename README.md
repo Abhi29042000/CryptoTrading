@@ -24,6 +24,7 @@ Analysis + signal system for Indian index trading (NIFTY / BANKNIFTY / FINNIFTY)
 | `strategy/risk_crypto.py` | **Crypto risk engine:** hard 3x leverage cap, 1%-risk sizing in whole contracts, liquidation-buffer rejection, daily loss / trades-per-day / cooldown gates |
 | `strategy/crypto_engine.py`, `analysis/crypto_flows.py` | **Crypto signals:** trend_pullback, breakout, reversal, vwap_pullback (24/7, UTC VWAP), chop filter, funding + OI score inputs, flows CSV |
 | `strategy/crypto_sim.py`, `strategy/backtest_crypto.py` | **Crypto backtest:** fees, slippage, funding, R + USD/INR equity, walk-forward; the fill simulator is shared with the paper journal |
+| `alerts/` | **Tiered alerts:** `format.py` the texts, `outbox.py` the SQLite delivery queue (retry with backoff, quiet hours, pause), `store.py` de-duplication and the message log, `channels.py` terminal/sound/desktop/Telegram |
 | `paper/` | **Paper trading:** SQLite journal, fill simulation on later candles, win rate / avg R / expectancy / per-strategy stats, N=50 gate |
 | `crypto_app.py` | Streamlit page for the crypto market (opened from the sidebar "Market" switch in `app.py`) |
 | `jobs/morning.py` | The 08:45 IST pre-market job (see below) |
@@ -60,6 +61,70 @@ Verified from the live public API on 2026-12-21: BTCUSD id 27, linear USD-settle
 * funding: unit of the ticker `funding_rate` (read as percent per 8 h), settlement at 00/08/16 UTC (inferred from the FUNDING candle series), sign convention (longs pay when positive), and which rate is applied at settlement;
 * the docs contradict themselves on BTCUSD's settlement currency (Definitions table says INR, the API and product JSON say USD) - the API was trusted;
 * trading API keys must be whitelisted to Indian IPs per the docs; the optional signed read call is untested against real keys.
+
+## Tiered alerts (what the worker tells you, and when)
+
+A setup is two candles long, so one alert was never enough. The worker now reports three tiers; each is logged to the
+alerts table (and the app's banner) even when it is not delivered.
+
+| Tier | When | Delivered |
+|---|---|---|
+| `setup_forming` | a trigger candle closed - **no entry yet**, the next candle decides | can be switched off; silenced by quiet hours |
+| `confirmed` | confirmed **and** sized by the risk engine: the only tradeable tier | always, whatever the hour |
+| `not_confirmed` | the trigger failed a confirmation rule, **or** it confirmed and was then dropped (chop, score, price ran away, risk engine) | can be switched off; silenced by quiet hours |
+
+Three different things are kept verbally distinct on purpose, because they call for different actions:
+*failed confirmation* (the trigger died), *confirmed, but not tradeable* (confirmation passed, something after it said
+no) and *invalidated* (a setup already in the journal died before entry - cancel any resting order).
+
+* **Rich confirmed message:** entry, stop with % distance, TP1 with its R multiple, trailing-stop distance, size,
+  leverage, risk in $ and rupees, score, the plain-English reasons, the validity window (the **same**
+  `risk.max_price_drift_pct` that `delta_trader` enforces, plus the expiry time), trades used today and today's P&L.
+* **Times** are shown in `notifications.timezone` (default Asia/Kolkata). Display only: everything stored, compared or
+  de-duplicated stays UTC.
+* **Outbox:** alerts are queued in SQLite and retried with exponential backoff, re-sending **only the channels that
+  failed**. De-duplicated on `kind|strategy|side|trigger candle`, so a restart mid-delivery never doubles an alert.
+* **Quiet hours / pause:** suppressed alerts are **dropped, not queued** - releasing a queue later would hand you a pile
+  of setups that died hours ago. Neither can touch the confirmed tier or any health alert, so silence always means
+  "nothing happened". While paused, a reminder goes out every `paused_reminder_hours` so a paused worker is never
+  mistaken for a quiet market. Pause with `/pause` in Telegram (see below).
+* **Chart snapshot** on `setup_forming` and `confirmed` Telegram messages: the last 80 candles with entry / stop / TP boxes,
+  trend lines, S/R, EMA and VWAP, drawn by the same `charts/plot.py` as the app. A setup that is only *forming* shows its
+  would-be stop and target as dotted lines labelled "if confirmed" - there is no entry yet, so none is drawn. Needs
+  `pip install kaleido` plus Chrome or Edge. One persistent renderer starts with the worker (about 5-8 s once, then
+  ~0.2-1 s per image). If it cannot start, **one** log line says why and every alert is plain text from then on; a later
+  render failure sends that one alert as text. A photo Telegram rejects falls back to text too - a chart problem never
+  costs you the alert. A message too long to be a photo caption (1024 chars) goes as text with its buttons, and the photo
+  follows on its own channel so a retry can never repeat the text.
+* **Buttons on `confirmed` (Telegram):** "Taking it" / "Skip" (and "Open app" if `notifications.bot.app_url` is an
+  `https://` URL - Telegram refuses localhost). **They only record your answer** in the journal's `decisions` table; a tap
+  changes no trade and sends nothing anywhere. The digest shows taken / skipped / no answer.
+* **Commands** (answered within one poll, ~30 s; only from `TELEGRAM_CHAT_ID`, everyone else is ignored silently):
+  `/status` worker, feed and gate state - `/last` the last three alerts - `/today` today's counts and P&L -
+  `/pause` stop *delivering* informational alerts (evaluation and journaling continue; nothing is queued) -
+  `/resume`. Start the worker once after creating the bot; the first poll discards any backlog so an old command
+  cannot act. If another program polls the same bot (or a webhook is set), the worker logs it once and retries in 5 min.
+* **Daily digest** at `notifications.digest.time` (local), once per day: triggers, confirmed, not-confirmed grouped by the
+  rule that failed, confirmed-but-not-tradeable grouped by reason, paper trades and net P&L, taken vs skipped, and progress
+  toward the closed-trade gate. Built from the same numbers as `/today`. It is sent even during quiet hours or a pause
+  (and says so if paused). A tier you switched off is still counted in it.
+* **Worker start / restart** and the feed status line in the heartbeat are health alerts: never suppressed.
+* **Distinct sounds** (Windows): confirmed = two rising beeps, forming = one short beep, invalidated = two falling,
+  stale / API failure = three low, paused / digest = one low; not-confirmed and heartbeat are silent.
+* **Find out if your rules are too strict** - after a few days, group the rejections by the rule that failed:
+  ```sql
+  SELECT rule, COUNT(*) FROM alerts WHERE kind='not_confirmed' GROUP BY rule ORDER BY 2 DESC;
+  ```
+  (database: `data/crypto/paper_journal.sqlite`; rules: direction, follow_through, stop_touched, vwap, ema20, extended, reward.)
+* **Nothing here can place an order.** The worker, the bot and every alert module have no order code path at all: they do
+  not import `data/delta_trader.py`, directly or indirectly (a test starts a clean interpreter and checks), and a second
+  test booby-traps every method of the order client and feeds the bot hostile button payloads and commands. Orders still
+  come only from the app's tick-box and button.
+* **Check the formatting without waiting days for a setup:**
+  ```bash
+  python worker.py --test-alert          # one sample of every alert kind, fake data, throwaway database
+  ```
+* All of it is configured under `notifications:` in `config/delta.yaml`.
 
 ## Alert worker + paper trading (run worker and app together)
 

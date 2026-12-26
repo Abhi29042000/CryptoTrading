@@ -104,6 +104,8 @@ risk:
   cooldown_minutes: 240
   max_concurrent_positions: 1
   liq_buffer_multiple: 1.5                       # reject if liquidation is not at least 1.5x the stop distance away from entry
+  max_price_drift_pct: 0.3                       # [TUNING] SINGLE SOURCE: the alert quotes this validity window and
+                                                 #   data/delta_trader.py refuses the order beyond it. Never hardcode it twice.
   min_contracts: 1                               # [VERIFIED-API] one contract = 0.001 BTC; whole contracts only
   default_capital_usd: 5000
 
@@ -167,6 +169,34 @@ alerts:                                          # channels; each can be switche
   desktop: true
   telegram: true
   banner_minutes: 60                             # the Streamlit banner shows alerts newer than this
+
+notifications:                                   # tiered alerts (worker.py). Channels stay in `alerts:` above.
+  timezone: Asia/Kolkata                         # DISPLAY ONLY - every stored time, dedupe key and candle stays UTC
+  paused_reminder_hours: 6                       # while alerts are paused, say so this often (a paused worker must never look like a quiet market)
+  tiers:                                         # setup_forming/not_confirmed can be switched off; confirmed cannot (it is the tradeable one)
+    setup_forming: true                          # a trigger candle closed; the next candle decides
+    confirmed: true                              # tradeable: confirmed AND sized by the risk engine
+    not_confirmed: true                          # the trigger failed confirmation, or was confirmed but not tradeable
+  quiet_hours:                                   # suppressed alerts are DROPPED, not queued: /resume must not dump dead setups on you
+    enabled: false
+    start: "23:00"                               # local time in `timezone`; wraps past midnight
+    end: "07:00"
+  chart:                                         # PNG snapshot attached to setup_forming and confirmed (needs `pip install kaleido`)
+    enabled: true                                # falls back to plain text, silently after one startup log line, if rendering is unavailable
+    candles: 80
+    width: 900
+    height: 560
+  bot:                                           # inbound Telegram: buttons + /status /last /today /pause /resume (own chat only)
+    enabled: true
+    app_url: ""                                  # optional https:// link for the "Open app" button. Telegram rejects http://localhost, so
+                                                 #   leave empty (button hidden) unless the app is reachable by a public/VPN URL
+  digest:                                        # end-of-day summary, sent once per local day at/after this time
+    enabled: true
+    time: "21:00"                                # local time in `timezone`
+  outbox:                                        # SQLite queue: a Telegram outage retries instead of losing the alert
+    max_attempts: 6
+    base_delay_seconds: 20                       # delay = base * 2^(attempt-1), capped at max_delay_seconds
+    max_delay_seconds: 900
 
 paths:
   cache_prefix: delta

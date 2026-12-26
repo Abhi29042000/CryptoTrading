@@ -12,6 +12,7 @@ from data import synthetic
 from data.feeds import ReplayFeed, Snapshot
 from paper.journal import Journal
 from strategy import risk_crypto as rc
+from strategy.crypto_engine import SignalOutcome
 
 import dataclasses
 _S0 = ds.load_settings()
@@ -53,19 +54,36 @@ def make(feed, tmp_path=None, strategies=("trend_pullback",), leverage=2, s=S, n
     return w, out
 
 
+def nothing(*_a):
+    """A strategy that produced no outcome at all (the worker patches crypto_signal_detail, which returns a list)."""
+    return [SignalOutcome("none", "trend_pullback")]
+
+
+def position(i, name, side="LONG", entry=None, sl=None, tp1=None, rr=2.0):
+    e = float(DF.open.iloc[i + 1]) if entry is None else entry
+    d = 300.0 if side == "LONG" else -300.0
+    return SimpleNamespace(side=side, time=DF.index[i], entry=e, sl=e - d if sl is None else sl,
+                           tp1=e + d * rr * 0.9 if tp1 is None else tp1, tp2=e + d * rr * 1.5, rr=rr, score=4.0,
+                           strategy=name, reasons=["test"])
+
+
 def sig(side="LONG", entry=None, sl=None, tp1=None, rr=2.0):
+    """Patch for crypto_signal_detail: always a confirmed, tradeable outcome."""
     def f(ctx, pats, levels, i, name, s):
-        e = float(DF.open.iloc[i + 1]) if entry is None else entry
-        d = 300.0 if side == "LONG" else -300.0
-        return SimpleNamespace(side=side, time=DF.index[i], entry=e, sl=e - d if sl is None else sl, tp1=e + d * rr * 0.9 if tp1 is None else tp1,
-                               tp2=e + d * rr * 1.5, rr=rr, score=4.0, strategy=name, reasons=["test"]), None
+        p = position(i, name, side, entry, sl, tp1, rr)
+        return [SignalOutcome("confirmed", name, side, p, trigger_time=DF.index[i], confirm_time=DF.index[i])]
     return f
+
+
+def confirmed_texts(out):
+    """Only the tradeable tier carries ' | LONG' / ' | SHORT'; informational tiers use a middle dot."""
+    return [o for o in out if " | LONG" in o or " | SHORT" in o]
 
 
 # ------------------------------------------------------------------ closed candles only
 def test_forming_candle_in_the_feed_is_dropped_before_signalling(monkeypatch):
     seen = []
-    monkeypatch.setattr(wk, "crypto_signal_ex", lambda ctx, pats, lv, i, name, s: (seen.append(DF.index[i]), (None, "x"))[1])
+    monkeypatch.setattr(wk, "crypto_signal_detail", lambda ctx, pats, lv, i, name, s: (seen.append(DF.index[i]), nothing())[1])
     w, _ = make(ListFeed([snap(300, forming=True)]))
     out = w.tick()
     assert out["candle"] == DF.index[299]                                  # candle 300 was still forming (now is only 5s after its open)
@@ -74,7 +92,7 @@ def test_forming_candle_in_the_feed_is_dropped_before_signalling(monkeypatch):
 
 def test_one_evaluation_per_closed_candle(monkeypatch):
     calls = []
-    monkeypatch.setattr(wk, "crypto_signal_ex", lambda *a: (calls.append(1), (None, "x"))[1])
+    monkeypatch.setattr(wk, "crypto_signal_detail", lambda *a: (calls.append(1), nothing())[1])
     w, _ = make(ListFeed([snap(300)]))
     for _ in range(5):                                                      # five polls inside the same candle
         w.tick()
@@ -86,7 +104,7 @@ def test_one_evaluation_per_closed_candle(monkeypatch):
 
 # ------------------------------------------------------------------ de-duplication across restarts
 def test_same_candle_is_never_alerted_twice_even_after_a_restart(tmp_path, monkeypatch):
-    monkeypatch.setattr(wk, "crypto_signal_ex", sig())
+    monkeypatch.setattr(wk, "crypto_signal_detail", sig())
     w1, out1 = make(ListFeed([snap(300)]), tmp_path)
     assert w1.tick()["alerts"] == 1 and len(out1) == 1
     w2, out2 = make(ListFeed([snap(300)]), tmp_path)                        # "restart": fresh objects, same files
@@ -108,20 +126,24 @@ def test_store_reserve_is_at_most_once(tmp_path):
 @pytest.mark.parametrize("side, price, word", [("LONG", 64_000.0 + 9_999, "TP1"), ("LONG", 60_000.0, "stop"),
                                                ("SHORT", 1.0, "TP1"), ("SHORT", 70_000.0, "stop")])
 def test_setup_that_moved_away_is_skipped_without_alert_or_trade(monkeypatch, side, price, word, caplog):
-    monkeypatch.setattr(wk, "crypto_signal_ex", sig(side, entry=64_000.0))
+    monkeypatch.setattr(wk, "crypto_signal_detail", sig(side, entry=64_000.0))
     w, out = make(ListFeed([snap(300, price=price)]))
     with caplog.at_level("INFO"):
         w.tick()
     seen = w.store.seen().iloc[0]
-    assert seen.outcome == "skipped" and word in seen.reason and out == [] and w.journal.trades().empty
+    assert seen.outcome == "skipped" and word in seen.reason and w.journal.trades().empty
+    assert confirmed_texts(out) == [] and w.counts["alerted"] == 0           # no tradeable alert
+    assert any("NO TRADE" in o and word in o for o in out)                   # but you are told why, by its own name
+    assert not any("INVALIDATED" in o or "NOT CONFIRMED" in o for o in out)  # neither of those is what happened
     assert any("SKIPPED" in r.message and word in r.message for r in caplog.records)
 
 
 def test_min_rr_is_enforced(monkeypatch):
-    monkeypatch.setattr(wk, "crypto_signal_ex", sig(rr=1.2))
+    monkeypatch.setattr(wk, "crypto_signal_detail", sig(rr=1.2))
     w, out = make(ListFeed([snap(300)]))
     w.tick()
-    assert w.store.seen().iloc[0].outcome == "skipped" and "below the minimum" in w.store.seen().iloc[0].reason and out == []
+    assert w.store.seen().iloc[0].outcome == "skipped" and "below the minimum" in w.store.seen().iloc[0].reason
+    assert confirmed_texts(out) == [] and any("not tradeable" in o for o in out)
 
 
 # ------------------------------------------------------------------ risk rules
@@ -131,27 +153,27 @@ def test_leverage_above_the_cap_refuses_to_start():
 
 
 def test_liquidation_buffer_rejection_is_recorded_and_not_alerted(monkeypatch):
-    monkeypatch.setattr(wk, "crypto_signal_ex", sig(entry=float(DF.open.iloc[300]), sl=float(DF.open.iloc[300]) - 30_000, tp1=float(DF.open.iloc[300]) + 60_000, rr=2.0))
+    monkeypatch.setattr(wk, "crypto_signal_detail", sig(entry=float(DF.open.iloc[300]), sl=float(DF.open.iloc[300]) - 30_000, tp1=float(DF.open.iloc[300]) + 60_000, rr=2.0))
     w, out = make(ListFeed([snap(300)]))
     w.tick()
     seen = w.store.seen().iloc[0]
-    assert seen.outcome in ("rejected", "skipped") and out == []
+    assert seen.outcome in ("rejected", "skipped") and confirmed_texts(out) == []
     assert w.journal.trades(status="open").empty
 
 
 def test_gate_blocks_before_any_signal_is_generated(monkeypatch):
     called = []
-    monkeypatch.setattr(wk, "crypto_signal_ex", lambda *a: (called.append(1), (None, None))[1])
+    monkeypatch.setattr(wk, "crypto_signal_detail", lambda *a: (called.append(1), nothing())[1])
     w, _ = make(ListFeed([snap(300)]))
-    w.journal.log_signal(sig()(None, None, None, 299, "trend_pullback", S)[0],
-                         rc.plan_trade(sig()(None, None, None, 299, "trend_pullback", S)[0], 5_000, 2, S), 5_000, "BTCUSD", "15m", "worker")
+    pos = position(299, "trend_pullback")
+    w.journal.log_signal(pos, rc.plan_trade(pos, 5_000, 2, S), 5_000, "BTCUSD", "15m", "worker")
     w.tick()
     assert called == [] and w.store.seen().iloc[0].outcome == "blocked" and "position" in w.store.seen().iloc[0].reason.lower()
 
 
 # ------------------------------------------------------------------ pending setup invalidated
 def test_unfilled_limit_that_runs_away_sends_an_invalidated_message(monkeypatch):
-    monkeypatch.setattr(wk, "crypto_signal_ex", sig("LONG", entry=float(DF.open.iloc[300])))
+    monkeypatch.setattr(wk, "crypto_signal_detail", sig("LONG", entry=float(DF.open.iloc[300])))
     w, out = make(ListFeed([snap(300)]))
     assert w.tick()["alerts"] == 1
     assert w.journal.trades().iloc[0].status == "pending"

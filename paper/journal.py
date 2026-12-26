@@ -41,6 +41,11 @@ CREATE TABLE IF NOT EXISTS backtest_trades (
     exit_reason TEXT, gross_pnl REAL, fees REAL, funding REAL, slippage REAL, net_pnl REAL, r_multiple REAL, created_at TEXT
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+-- what YOU said about a confirmed alert ("Taking it" / "Skip"). Telegram buttons write here and nowhere else.
+CREATE TABLE IF NOT EXISTS decisions (
+    trade_id INTEGER PRIMARY KEY, decision TEXT NOT NULL,        -- take | skip
+    decided_at TEXT NOT NULL
+);
 """
 COLS = ["id", "symbol", "timeframe", "source", "strategy", "signal_time", "side", "status", "reject_code", "reject_reason", "entry", "sl", "tp1", "tp2", "contracts",
         "leverage", "notional", "margin", "liq_price", "risk_usd", "fees_est", "score", "reasons", "capital", "entry_time",
@@ -171,6 +176,22 @@ class Journal:
             else:
                 open_n += 1
         return entries, closed, open_n
+
+    def record_decision(self, trade_id: int, decision: str, at=None) -> bool:
+        """Remember 'take' or 'skip' for a journaled trade (the last tap wins). Touches only the `decisions` table:
+        no trade status, no order, no network. False if the trade does not exist or the decision is unknown."""
+        if decision not in ("take", "skip") or self.get_trade(int(trade_id)) is None:
+            return False
+        with self._conn() as c:
+            c.execute("INSERT INTO decisions (trade_id, decision, decided_at) VALUES (?,?,?) "
+                      "ON CONFLICT(trade_id) DO UPDATE SET decision=excluded.decision, decided_at=excluded.decided_at",
+                      [int(trade_id), decision, _iso(at if at is not None else pd.Timestamp.now(tz="UTC"))])
+        return True
+
+    def decisions(self) -> pd.DataFrame:
+        with self._conn() as c:
+            return pd.DataFrame([dict(r) for r in c.execute("SELECT * FROM decisions ORDER BY decided_at")],
+                                columns=["trade_id", "decision", "decided_at"])
 
     def get_trade(self, trade_id: int) -> Optional[dict]:
         with self._conn() as c:

@@ -6,6 +6,7 @@ Safety design - every order must pass ALL of these, and each refusal raises `Tra
   3. One position at a time: refuses if the account already has a position or any open order on the product.
   4. Risk plan limits re-checked: leverage <= configured cap, whole contracts >= 1, stop on the correct side of entry.
   5. Price-drift guard: refuses if the live price has moved too far from the plan's entry (market order would fill somewhere else).
+     The limit is config `risk.max_price_drift_pct` - the SAME value the alert quotes, so an alert never calls a trade valid that this refuses.
 Entry is a MARKET order with an attached bracket (stop-loss + take-profit at TP1, whole position). TP2 / partial exits are NOT replicated.
 
 UNVERIFIED: written from Delta's public API docs and tested only against fakes - never run against real testnet keys. Field names
@@ -44,7 +45,7 @@ def _now() -> datetime:
 class DeltaTestnetTrader:
     def __init__(self, settings: DeltaSettings, session: requests.Session | None = None, api_key: str | None = None,
                  api_secret: str | None = None, clock: Callable[[], datetime] = _now, audit_path: Path | str | None = None,
-                 max_price_drift_pct: float = 0.3) -> None:
+                 max_price_drift_pct: float | None = None) -> None:
         host = urlparse(settings.base_url).hostname or ""
         if settings.environment != "testnet" or not host.endswith(TESTNET_HOST_SUFFIX):
             raise TradeRefused(f"order placement is only allowed on the Delta TESTNET (environment={settings.environment!r}, host={host!r})")
@@ -54,7 +55,8 @@ class DeltaTestnetTrader:
         self._secret = api_secret if api_secret is not None else os.getenv("DELTA_API_SECRET", "")
         self._clock = clock
         self._audit = Path(audit_path) if audit_path else settings.path("data/crypto/testnet_orders.jsonl")
-        self._drift = max_price_drift_pct
+        # single source of truth: the same number the alert quotes as the setup's validity window (config risk.max_price_drift_pct)
+        self._drift = settings.risk.max_price_drift_pct if max_price_drift_pct is None else max_price_drift_pct
         self._reader = DeltaClient(settings, session=self._http)      # read-only public data (ticker)
 
     def __repr__(self) -> str:

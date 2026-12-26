@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -80,6 +81,7 @@ class Risk:
     cooldown_minutes: int
     max_concurrent_positions: int
     liq_buffer_multiple: float
+    max_price_drift_pct: float
     min_contracts: int
     default_capital_usd: float
 
@@ -168,6 +170,59 @@ class Alerts:
 
 
 @dataclass(frozen=True)
+class Tiers:
+    setup_forming: bool
+    confirmed: bool
+    not_confirmed: bool
+
+
+@dataclass(frozen=True)
+class QuietHours:
+    enabled: bool
+    start: str
+    end: str
+
+
+@dataclass(frozen=True)
+class OutboxCfg:
+    max_attempts: int
+    base_delay_seconds: float
+    max_delay_seconds: float
+
+
+@dataclass(frozen=True)
+class ChartCfg:
+    enabled: bool
+    candles: int
+    width: int
+    height: int
+
+
+@dataclass(frozen=True)
+class BotCfg:
+    enabled: bool
+    app_url: str
+
+
+@dataclass(frozen=True)
+class DigestCfg:
+    enabled: bool
+    time: str
+
+
+@dataclass(frozen=True)
+class Notifications:
+    timezone: str
+    paused_reminder_hours: float
+    tiers: Tiers
+    quiet_hours: QuietHours
+    chart: ChartCfg
+    bot: BotCfg
+    digest: DigestCfg
+    outbox: OutboxCfg
+
+
+@dataclass(frozen=True)
 class Live:
     poll_seconds: int
 
@@ -192,6 +247,7 @@ class DeltaSettings:
     live: Live
     worker: Worker
     alerts: Alerts
+    notifications: Notifications
 
     def resolution_seconds(self, resolution: str) -> int:
         try:
@@ -221,7 +277,7 @@ def parse(raw: dict[str, Any], environment: str | None = None) -> DeltaSettings:
     env = (environment or os.getenv("DELTA_ENV") or raw["environment"]).lower()
     if env not in raw["base_urls"]:
         raise ValueError(f"environment must be one of {sorted(raw['base_urls'])}, got {env!r}")
-    st = raw["strategy"]
+    st, nt = raw["strategy"], raw["notifications"]
     strategy = _build(Strategy, st, chop=_build(Chop, st["chop"]), flows=_build(Flows, st["flows"]))
     s = DeltaSettings(
         environment=env, base_url=raw["base_urls"][env].rstrip("/"), api_prefix=raw["api_prefix"],
@@ -230,7 +286,10 @@ def parse(raw: dict[str, Any], environment: str | None = None) -> DeltaSettings:
         session=_build(Session, raw["session"]), usd_inr=float(raw["usd_inr"]), risk=_build(Risk, raw["risk"]),
         strategy=strategy, backtest=_build(Backtest, raw["backtest"]), paper=_build(Paper, raw["paper"]),
         cache_prefix=raw["paths"]["cache_prefix"], live=_build(Live, raw["live"]),
-        worker=_build(Worker, raw["worker"]), alerts=_build(Alerts, raw["alerts"]))
+        worker=_build(Worker, raw["worker"]), alerts=_build(Alerts, raw["alerts"]),
+        notifications=_build(Notifications, nt, tiers=_build(Tiers, nt["tiers"]), quiet_hours=_build(QuietHours, nt["quiet_hours"]),
+                             chart=_build(ChartCfg, nt["chart"]), bot=_build(BotCfg, nt["bot"]), digest=_build(DigestCfg, nt["digest"]),
+                             outbox=_build(OutboxCfg, nt["outbox"])))
     if s.risk.max_leverage <= 0 or s.risk.default_leverage > s.risk.max_leverage:
         raise ValueError("risk.default_leverage must be within (0, risk.max_leverage]")
     if not 30 <= s.live.poll_seconds <= 60:
@@ -239,6 +298,24 @@ def parse(raw: dict[str, Any], environment: str | None = None) -> DeltaSettings:
         raise ValueError("worker.poll_seconds must be between 30 and 60")
     if s.paper.entry_mode not in ("limit", "next_open") or s.backtest.entry_mode not in ("limit", "next_open"):
         raise ValueError("entry_mode must be limit or next_open")
+    if s.risk.max_price_drift_pct <= 0:
+        raise ValueError("risk.max_price_drift_pct must be positive")
+    try:
+        ZoneInfo(s.notifications.timezone)
+    except Exception as exc:                                    # noqa: BLE001 - bad tz name or missing tzdata
+        raise ValueError(f"notifications.timezone {s.notifications.timezone!r} is not a known time zone: {type(exc).__name__}") from None
+    for name, v in (("quiet_hours.start", s.notifications.quiet_hours.start), ("quiet_hours.end", s.notifications.quiet_hours.end),
+                    ("digest.time", s.notifications.digest.time)):
+        try:
+            hh, mm = str(v).split(":")
+            assert 0 <= int(hh) <= 23 and 0 <= int(mm) <= 59
+        except Exception:                                       # noqa: BLE001
+            raise ValueError(f"notifications.{name} must be HH:MM, got {v!r}") from None
+    if not 20 <= s.notifications.chart.candles <= 400:
+        raise ValueError("notifications.chart.candles must be between 20 and 400")
+    app_url = s.notifications.bot.app_url
+    if app_url and not str(app_url).lower().startswith("https://"):
+        raise ValueError("notifications.bot.app_url must be empty or an https:// URL (Telegram rejects http/localhost buttons)")
     return s
 
 
