@@ -25,7 +25,7 @@ import pandas as pd
 from alerts import digest as digest_mod
 from alerts.channels import Notifier
 from alerts.format import (AlertContext, fmt_time, format_confirmed, format_heartbeat, format_invalidated, format_not_confirmed,
-                           format_paused, format_problem, format_setup_forming, format_started)
+                           format_catch_up, format_paused, format_problem, format_setup_forming, format_started)
 from alerts.outbox import Outbox, suppression, tier_enabled
 from alerts.store import AlertStore
 from alerts.telegram_api import TelegramApi
@@ -38,6 +38,7 @@ from charts.snapshot import ChartRenderer
 from data import synthetic
 from data.delta_settings import DeltaSettings, load_settings
 from data.feeds import DeltaFeed, Feed, ReplayFeed, Snapshot, StaticFeed, closed_only
+from paper import catchup
 from paper.journal import Journal, db_path_for
 from strategy import risk_crypto as rc
 from strategy.crypto_engine import CRYPTO_STRATEGIES, SignalOutcome, build_crypto_context, crypto_signal_detail
@@ -66,6 +67,8 @@ class Worker:
         self.bot: Optional[TelegramBot] = None                              # attached by main() when Telegram is configured
         self.last_candle: Optional[pd.Timestamp] = None
         self.last_ok: Optional[pd.Timestamp] = None                         # feed clock at the last successful poll
+        self.backfill_since: Optional[pd.Timestamp] = None                  # --backfill-since: replay from here instead of from the last handled candle
+        self._caught_up = False                                             # catch-up runs once, on the first good poll
 
     # ------------------------------------------------------------------ alert plumbing
     @property
@@ -156,6 +159,9 @@ class Worker:
             return {"status": "no_data"}
         self.last_candle = df.index[-1]
         self._check_stale(df, snap)
+        if not self._caught_up and not self.stale:
+            self._caught_up = True
+            self._catch_up(df, snap)
         self._maintain_pending(df, snap)
         last = df.index[-1]
         out: dict = {"status": "ok", "candle": last, "alerts": 0}
@@ -231,6 +237,28 @@ class Worker:
             self.counts["alerted"] += 1
             sent += 1
         return sent
+
+    # ------------------------------------------------------------------ catch-up: candles missed while the worker was off
+    def _catch_up(self, df: pd.DataFrame, snap: Snapshot) -> None:
+        """Record (paper journal only) the trades the system would have taken while this worker was not running. Never alerts
+        a missed setup as tradeable and never touches an exchange; at most it sends ONE records-only summary."""
+        explicit = self.backfill_since is not None
+        since = self.backfill_since if explicit else self.store.get(f"last_candle:{self.symbol}:{self.tf}")
+        if not since:
+            return                                                          # first run ever: nothing was missed
+        try:
+            res = catchup.run(self.journal, df, self.s, self.symbol, self.tf, self.strategies, self.capital, self.leverage, since,
+                              None if explicit else catchup.MAX_HOURS)
+        except Exception as exc:                                            # noqa: BLE001 - a catch-up bug must never stop live signalling
+            log.warning("catch-up failed: %s", type(exc).__name__)
+            return
+        if res is None:
+            return
+        log.info("catch-up: %d missed candle(s) checked, %d trade(s) recorded, %d refused", res.checked, len(res.trades), res.rejected)
+        self.counts["catchup_trades"] += len(res.trades)
+        if res.trades or res.rejected or res.checked >= 4:                  # a restart a minute later is not worth a message
+            text = format_catch_up(res, AlertContext(self.symbol, self.tf, self.n.timezone))
+            self._emit("digest", text, f"catchup|{pd.Timestamp(res.first).isoformat()}|{pd.Timestamp(res.last).isoformat()}", snap.now)
 
     # ------------------------------------------------------------------ pending setups: fills / invalidation
     def _maintain_pending(self, df: pd.DataFrame, snap: Snapshot) -> None:
@@ -535,6 +563,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-telegram", action="store_true")
     p.add_argument("--no-chart", action="store_true", help="never attach chart images (plain text alerts)")
     p.add_argument("--no-bot", action="store_true", help="do not poll Telegram for button taps and /commands")
+    p.add_argument("--backfill-since", default=None, metavar="'YYYY-MM-DD HH:MM'",
+                   help="UTC. On start, record (journal only, no alerts) the trades the system would have taken since then. "
+                        "Without it, the worker catches up from the last candle it handled (at most 72 h back).")
     p.add_argument("--test-alert", action="store_true",
                    help="send one sample of every alert kind (fake data, throwaway database) and exit")
     return p.parse_args(argv)
@@ -593,6 +624,13 @@ def main(argv: list[str] | None = None) -> int:
                a.capital if a.capital is not None else s.risk.default_capital_usd, leverage, renderer)
     if s.notifications.bot.enabled and not a.no_bot and not demo and notifier.wants_images:      # same condition = Telegram is configured and on
         w.attach_bot(TelegramBot(TelegramApi.from_env(), store, journal, w))
+    if a.backfill_since:
+        try:
+            since = pd.Timestamp(a.backfill_since)
+        except ValueError:
+            print("--backfill-since must look like '2026-12-28 00:00' (UTC)", file=sys.stderr)
+            return 2
+        w.backfill_since = since.tz_localize("UTC") if since.tzinfo is None else since.tz_convert("UTC")
     log.info("database: %s (%s data)", db, "synthetic demo" if demo else s.environment)
     w.run(poll, max_ticks=1 if a.once else None)
     return 0

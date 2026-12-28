@@ -231,3 +231,16 @@ Covers pattern detection (hand-built candles), S/R clustering, floor pivots, max
 ## Not included on purpose
 Automatic order placement. Wire `KiteConnect.place_order` to `Position` yourself only after paper-trading
 the signals; SEBI/exchange rules on algo trading apply to automated order flow.
+
+## When the worker was not running (catch-up)
+
+A laptop that is off, asleep or offline cannot alert you or place anything. What the worker CAN do afterwards is record what the
+system would have done. On its first good poll it replays the candles it missed (from the last candle it handled, at most 72 h
+back) through the same signal, risk-gate and paper-fill code, and journals each confirmed setup as a paper trade with
+`source = 'backfill'`: entry, stop, target and the simulated outcome. You get ONE records-only Telegram message
+("CATCH-UP ... RECORDS ONLY"); nothing is alerted as tradeable and no order is placed (`paper/catchup.py` has no order code).
+
+    python worker.py --market delta --tf 15m --strategy all --env testnet --once --backfill-since "2026-12-28 00:00"
+
+`--backfill-since` is UTC and goes back further than 72 h if the data feed still has the candles. Re-running never duplicates a trade.
+Real-time alerts still need the worker running, e.g. on an always-on machine or a small cloud server.

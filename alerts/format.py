@@ -170,3 +170,39 @@ def format_started(c: AlertContext, strategies: tuple[str, ...], env: str, resta
 def format_problem(kind: str, symbol: str, timeframe: str, detail: str) -> str:
     title = {"api_failure": "DATA/API FAILURE", "stale": "STALE DATA", "recovered": "RECOVERED"}.get(kind, kind.upper())
     return f"{title} {symbol} {timeframe} | {detail}"
+
+
+def format_catch_up(res, c: AlertContext) -> str:
+    """Trades the worker would have taken while it was not running. RECORDS ONLY: the moment has passed, so nothing here is
+    tradeable and no line uses the ' | LONG' / ' | SHORT' form that marks a live CONFIRMED alert."""
+    start, end = fmt_time(res.first, c.tz), fmt_time(pd.Timestamp(res.last) + res.bar, c.tz)
+    lines = [f"CATCH-UP \u00b7 {c.symbol} {c.timeframe} \u00b7 records only",
+             f"The worker was not running. I checked {res.checked} missed candle(s), {start} to {end}."]
+    if not res.trades:
+        lines.append("No trade would have been taken in that time.")
+    else:
+        lines.append(f"{len(res.trades)} trade(s) the system would have taken, now recorded in the journal:")
+        total, done = 0.0, 0
+        for t in res.trades:
+            fill = t["entry_price"] if pd.notna(t.get("entry_price")) else t["entry"]
+            head = (f"#{t['id']} {t['side']} ({t['strategy']}) \u00b7 confirmed {fmt_time(pd.Timestamp(t['signal_time']) + res.bar, c.tz)} \u00b7 "
+                    f"entry {_p(fill)} \u00b7 SL {_p(t['sl'])} \u00b7 TP {_p(t['tp1'])}")
+            st = t["status"]
+            if st == "closed":
+                total, done = total + float(t["net_pnl"]), done + 1
+                tail = (f"closed by {t['exit_reason']} at {_p(t['exit_price'])} in the {fmt_time(t['exit_time'], c.tz)} candle: "
+                        f"{float(t['net_pnl']):+,.2f} USD ({float(t['r_multiple']):+.2f}R)")
+            elif st == "open":
+                tail = "still open: neither stop nor target reached yet"
+            elif st == "cancelled":
+                tail = f"entry never filled ({t['exit_reason']}); no trade"
+            else:
+                tail = "entry not filled yet"
+            lines.append(f"{head}\n    {tail}")
+        if done:
+            lines.append(f"Closed so far: {done} trade(s), {total:+,.2f} USD.")
+    if res.rejected:
+        lines.append(f"{res.rejected} confirmed setup(s) were refused by the risk rules (also in the journal).")
+    lines.append("RECORDS ONLY: those moments have passed. Nothing was alerted as tradeable and no order was placed. "
+                 "Keep the worker running (or use a cloud server) to get live alerts.")
+    return "\n".join(lines)
