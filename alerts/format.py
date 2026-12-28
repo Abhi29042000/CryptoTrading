@@ -55,9 +55,37 @@ def _head(label: str, side: str, strategy: str, c: AlertContext) -> str:
 
 def format_setup_forming(o, c: AlertContext) -> str:
     """A trigger candle closed. NOT an entry - the next candle decides."""
-    return (f"{_head('SETUP FORMING', o.side, o.strategy, c)}\n"
-            f"Trigger candle closed {fmt_time(o.trigger_time, c.tz)}. No entry yet: the next candle must confirm it.\n"
+    closed = o.trigger_time                          # trigger_time is the candle's OPEN time; it closed one bar later
+    if o.trigger_time is not None and o.next_close is not None:
+        closed = pd.Timestamp(o.trigger_time) + (pd.Timestamp(o.next_close) - pd.Timestamp(o.trigger_time)) / 2
+    text = (f"{_head('SETUP FORMING', o.side, o.strategy, c)}\n"
+            f"Trigger candle closed {fmt_time(closed, c.tz)}. No entry yet: the next candle must confirm it.\n"
             f"Decision when that candle closes, about {fmt_time(o.next_close, c.tz)}. Do nothing until then.")
+    x = getattr(o, "explain", None)
+    return text + _forming_detail(o.side, x) if x else text
+
+
+def _forming_detail(side: str, x: dict) -> str:
+    """What the engine calculated: why it triggered, and the exact test the next candle has to pass.
+    Numbers only - no entry, no target, nothing to place. The same seven rules as strategy.crypto_engine._confirm_detail."""
+    long = side == "LONG"
+    reasons = [r.strip().rstrip(".") for r in x.get("reasons", []) if r and r.strip() and not r.startswith("Trailing stop")][:4]
+    lines = ["", "Why it triggered: " + ("; ".join(reasons) if reasons else "n/a") + f" (score {x['score']:+g})."]
+    side_of = "above" if long else "below"
+    levels = [f"{n} {_p(v)}" for n, v in (("VWAP", x.get("vwap")), ("EMA20", x.get("ema20"))) if v is not None]
+    lines.append(f"The next candle must: close {'bullish' if long else 'bearish'} and {side_of} the trigger close {_p(x['trigger_close'])}"
+                 + (f"; stay {side_of} " + " and ".join(levels) if levels else "")
+                 + f"; never trade {'down' if long else 'up'} to {_p(x['stop'])} (that cancels it)"
+                 + f"; and close {'at or below' if long else 'at or above'} {_p(x['limit'])} "
+                   f"(further than that is too extended, or the reward falls under {x['min_rr']:g}R).")
+    mkt = []
+    if x.get("adx") is not None:
+        mkt.append(f"ADX {x['adx']:.1f} (needs {x['adx_min']:g}+)")
+    mkt.append(f"{x['crosses']} VWAP crosses today (max {x['max_crosses']})")
+    mkt.append(f"ATR {_p(x['atr'])}")
+    lines.append("Market now: " + ", ".join(mkt) + ".")
+    lines.append("These are the checks, not an entry: no entry, stop or target exists until the candle confirms.")
+    return "\n".join(lines)
 
 
 def format_not_confirmed(o, c: AlertContext) -> str:

@@ -175,6 +175,25 @@ class SignalOutcome:
     detail: str = ""
     message: str = ""
     prospect: Optional[engine.Position] = None       # a 'forming' trigger's would-be levels, for the chart ONLY. Never a signal.
+    explain: Optional[dict] = None                   # 'forming' only: what the engine calculated, for the alert TEXT (no entry/target)
+
+
+def _explain_forming(ctx: pd.DataFrame, f: engine.Position, i: int, s: DeltaSettings) -> dict:
+    """Plain numbers behind a forming trigger: why it fired and what the next candle has to do. Mirrors
+    _confirm_detail's rules; deliberately carries NO entry or target - only the level that cancels the setup."""
+    c = ctx.iloc[i]
+    long = f.side == "LONG"
+    d = 1 if long else -1
+    hi = float(ctx.attrs.get("atr_clamp", (1.0, 3.0))[1]) * float(c.atr)
+    rr = s.strategy.min_rr
+    ext = f.sl + d * hi                                         # entry may not be further than the ATR clamp from the stop
+    rr_lim = (f.tp1 + rr * f.sl) / (1 + rr)                     # ...nor so far that the target pays < min R:R
+    limit = min(ext, rr_lim) if long else max(ext, rr_lim)
+    num = lambda v: float(v) if pd.notna(v) else None
+    return {"reasons": list(f.reasons), "score": float(f.score), "trigger_close": float(c.close), "vwap": num(c.vwap),
+            "ema20": num(c.ema20), "stop": float(f.sl), "limit": float(limit), "atr": float(c.atr), "adx": num(c.adx),
+            "adx_min": float(s.strategy.chop.adx_min), "crosses": int(c.vwap_crosses),
+            "max_crosses": int(s.strategy.chop.max_vwap_crosses), "min_rr": float(rr)}
 
 
 def _confirm_detail(ctx: pd.DataFrame, trig: engine.Position, i: int, s: DeltaSettings) -> tuple[Optional[engine.Position], str, str]:
@@ -265,7 +284,7 @@ def crypto_signal_detail(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataF
             bar = ctx.index[i] - ctx.index[i - 1]
             forming = [SignalOutcome("forming", strategy, f.side, None, ctx.index[i], None, ctx.index[i] + 2 * bar,
                                      message=f"{strategy} {f.side}: trigger candle just closed; waiting for the NEXT candle "
-                                             f"to confirm before any entry", prospect=f)]
+                                             f"to confirm before any entry", prospect=f, explain=_explain_forming(ctx, f, i, s))]
     if trig is None:
         return forming or nothing
     pos, rule, why = _confirm_detail(ctx, trig, i, s)
