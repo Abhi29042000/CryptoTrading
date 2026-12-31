@@ -41,6 +41,9 @@ def run_backtest_crypto(df: pd.DataFrame, strategy: str, s: DeltaSettings, capit
                         levels_cache: Optional[dict] = None) -> BacktestResult:
     """Run one strategy over df[start:end). Indicators are computed on ALL of df (causal, so no look-ahead) so a test
     window still has warm-up history. `ctx`/`pats` may be passed to avoid recomputation across strategies."""
+    if strategy == "trend_follow":                                                  # own exits (Supertrend trail, indicator exits): never
+        from strategy.trend_follow_backtest import run_trend_follow                 # simulate it with the fixed-stop simulator below
+        return run_trend_follow(df, s, capital, leverage, start, end)
     capital = float(capital if capital is not None else s.risk.default_capital_usd)
     leverage = float(leverage if leverage is not None else s.risk.default_leverage)
     rc.validate_leverage(leverage, s)

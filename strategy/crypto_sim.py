@@ -111,10 +111,12 @@ def _limit_fill(plan: TradePlan, candles: pd.DataFrame, valid_bars: int) -> tupl
 
 def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, final: bool = True,
                    slippage_bps: float | None = None, entry_mode: str = "next_open", limit_valid_bars: int = 1,
-                   _entry_override: float | None = None) -> SimTrade:
+                   _entry_override: float | None = None, dynamic: "DynamicExits | None" = None) -> SimTrade:
     """Simulate `plan` on `candles` = the CLOSED bars after the signal bar (ascending, UTC index).
     final=True (backtest): a trade still running when the data ends is closed at the last close.
     final=False (paper): it stays 'open', marked to the last close, and is simulated again when new bars arrive."""
+    if dynamic is not None:                                             # trend_follow: stop path + indicator exits (see below); entry is always next_open
+        return _simulate_dynamic(plan, candles, s, final, slippage_bps, dynamic)
     bt = s.backtest
     slip = (bt.slippage_bps if slippage_bps is None else slippage_bps) / 1e4
     if len(candles) == 0:
@@ -196,6 +198,104 @@ def simulate_trade(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, fin
             t.gross_pnl += (float(cl[-1]) - entry_price) * d * t.remaining_contracts * cv
             end_time = ix[-1] + pd.Timedelta(seconds=bar_s)
             t.funding = _funding_total(plan.side, legs, candles, t.entry_time, end_time, s, cv, n)
+            t.bars_held = len(candles)
+            return t
+    t.status = "closed"
+    t.exit_time = ix[t.exit_index]
+    t.bars_held = t.exit_index + 1
+    t.funding = _funding_total(plan.side, legs, candles, t.entry_time, ix[t.exit_index] + pd.Timedelta(seconds=bar_s), s, cv, n)
+    return t
+
+
+# ------------------------------------------------------------------------------------------------ dynamic exits (trend_follow)
+@dataclass(frozen=True)
+class DynamicExits:
+    """Exit rules that depend on indicators, precomputed CAUSALLY by the strategy and aligned 1:1 with the candles passed in.
+
+    stop_path[j]  the stop level in force DURING candle j; it must have been known at the close of candle j-1 (the strategy
+                  builds it from the previous bar's Supertrend, ratcheted so it never loosens). stop_path[0] is the initial stop.
+    exit_flags[j] "" or a reason (e.g. "ST_FLIP", "EMA_X"): the condition was seen at the CLOSE of candle j, so the position is
+                  closed at the OPEN of candle j+1 (market order: adverse slippage + taker fee).
+    max_bars      time stop for this strategy only (the global backtest.max_bars_in_trade is not used).
+    partial_fraction  > 0: that share of the contracts is closed at plan.tp1 (limit/maker); after it the stop never sits
+                  behind the entry price. 0 = no partial; plan.tp2 then acts only as a far safety cap."""
+    stop_path: np.ndarray
+    exit_flags: np.ndarray
+    max_bars: int
+    partial_fraction: float = 0.0
+
+
+def _simulate_dynamic(plan: TradePlan, candles: pd.DataFrame, s: DeltaSettings, final: bool, slippage_bps: float | None,
+                      dyn: DynamicExits) -> SimTrade:
+    """Same fills, fees, slippage, funding and pessimism as simulate_trade, with a per-candle stop and indicator exits.
+    Order inside a candle: stop first (if it is touched the stop wins, even if a target was also touched), then the partial
+    target, then the far cap. Indicator exits happen at the next candle's open. Entry: the first candle's open + slippage."""
+    bt = s.backtest
+    slip = (bt.slippage_bps if slippage_bps is None else slippage_bps) / 1e4
+    if len(candles) == 0:
+        return SimTrade(plan, "pending")
+    if len(dyn.stop_path) != len(candles) or len(dyn.exit_flags) != len(candles):
+        raise ValueError("DynamicExits arrays must have one entry per candle")
+    d = 1 if plan.side == "LONG" else -1
+    cv, n = plan.contract_value, plan.contracts
+    part_n = 0
+    if dyn.partial_fraction > 0 and n >= 2:
+        part_n = max(1, int(math.floor(n * dyn.partial_fraction)))
+    op, hi, lo, cl = (candles[c].to_numpy() for c in ("open", "high", "low", "close"))
+    ix = candles.index
+    bar_s = _bar_seconds(ix)
+    entry_price = float(op[0]) * (1 + d * slip)
+    t = SimTrade(plan, "open", entry_time=ix[0], entry_price=entry_price, remaining_contracts=n)
+    t.fees += fee(n * cv * entry_price, bt.entry_role, s)
+    t.slippage += abs(entry_price - float(op[0])) * n * cv
+    legs: list[tuple[pd.Timestamp, int]] = []
+    done_partial = False
+
+    def close_leg(j: int, contracts: int, price: float, role: str, reason: str, market: bool) -> None:
+        px = price * (1 - d * slip) if market else price
+        t.gross_pnl += (px - entry_price) * d * contracts * cv
+        t.fees += fee(contracts * cv * px, role, s)
+        if market:
+            t.slippage += abs(px - price) * contracts * cv
+        t.remaining_contracts -= contracts
+        legs.append((ix[j] + pd.Timedelta(seconds=bar_s), contracts))
+        t.legs.append(dict(time=ix[j], contracts=contracts, price=px, reason=reason))
+
+    limit = min(len(candles), int(dyn.max_bars))
+    for j in range(limit):
+        sl = float(dyn.stop_path[j])
+        if done_partial:                                                 # after the partial the stop is never behind the entry
+            sl = max(sl, entry_price) if d == 1 else min(sl, entry_price)
+        if (lo[j] <= sl) if d == 1 else (hi[j] >= sl):
+            fill = min(sl, float(op[j])) if d == 1 else max(sl, float(op[j]))           # a gap through the stop fills at the open
+            moved = (sl > plan.sl) if d == 1 else (sl < plan.sl)
+            tag = "TRAIL" if moved else "SL"
+            close_leg(j, t.remaining_contracts, fill, bt.sl_exit_role, tag, True)
+            t.exit_index, t.exit_reason = j, tag
+            break
+        if part_n and not done_partial and ((hi[j] >= plan.tp1) if d == 1 else (lo[j] <= plan.tp1)):
+            close_leg(j, part_n, plan.tp1, bt.tp_exit_role, "TP1", False)
+            done_partial = True
+        if (hi[j] >= plan.tp2) if d == 1 else (lo[j] <= plan.tp2):
+            close_leg(j, t.remaining_contracts, plan.tp2, bt.tp_exit_role, "TP2", False)
+            t.exit_index, t.exit_reason = j, "TP2"
+            break
+        t.bars_held = j + 1
+        flag = str(dyn.exit_flags[j] or "")
+        if flag and j + 1 < limit:                                       # seen at this close -> leave at the next open
+            close_leg(j + 1, t.remaining_contracts, float(op[j + 1]), bt.sl_exit_role, flag, True)
+            t.exit_index, t.exit_reason = j + 1, flag
+            break
+    if t.remaining_contracts > 0:
+        timed_out = len(candles) >= dyn.max_bars
+        if timed_out or final:
+            j = limit - 1
+            reason = "TIME" if timed_out else "DATA_END"
+            close_leg(j, t.remaining_contracts, float(cl[j]), bt.sl_exit_role, reason, True)
+            t.exit_index, t.exit_reason = j, reason
+        else:                                                            # paper: still running - mark to market, no exit yet
+            t.gross_pnl += (float(cl[-1]) - entry_price) * d * t.remaining_contracts * cv
+            t.funding = _funding_total(plan.side, legs, candles, t.entry_time, ix[-1] + pd.Timedelta(seconds=bar_s), s, cv, n)
             t.bars_held = len(candles)
             return t
     t.status = "closed"

@@ -117,8 +117,35 @@ def format_confirmed(plan, c: AlertContext, score: float | None = None) -> str:
         f"Today: {c.trades_today}/{c.max_trades} trades | realised P&L ${c.daily_pnl_usd:+,.2f}",
         "Place the stop-loss on the exchange.",
     ]
+    if plan.strategy == "trend_follow":
+        lines.insert(-1, "Exit: the stop trails the Supertrend line and only tightens; also out if Supertrend flips or the EMAs cross back. "
+                         "TP1 is a reference level, TP2 a far cap. Entry is at the next candle's open.")
     if trail > 0:
         lines.insert(-1, f"Trailing stop starts at {_p(plan.sl)} and only tightens; TP1 is a far safety target.")
+    return "\n".join(lines)
+
+
+def format_observed(o, plan, c: AlertContext, cfg=None) -> str:
+    """trend_follow in OBSERVE mode: what the strategy WOULD have done. Nothing is journaled and nothing is tradeable, so this
+    never uses the ' | LONG' form that marks a CONFIRMED alert."""
+    x = o.explain or {}
+    long = o.side == "LONG"
+    fast, slow = (cfg.ema_fast, cfg.ema_slow) if cfg is not None else (7, 21)
+    passed = [t for _, ok, t in x.get("checks", []) if ok]
+    lines = [f"{_head('OBSERVED', o.side, o.strategy, c)} \u00b7 OBSERVE ONLY",
+             f"EMA{fast} crossed {'above' if long else 'below'} EMA{slow} at {fmt_time(o.trigger_time, c.tz)}; every check agrees as of the candle that just closed."]
+    if hasattr(plan, "sl"):
+        stop_pct = plan.stop_distance / plan.entry * 100
+        lines.append(f"Would enter at the next candle's open (about {_p(plan.entry)}). Initial stop {_p(plan.sl)} ({'-' if long else '+'}{stop_pct:.2f}%), "
+                     f"first reference level {_p(plan.tp1)} ({plan.rr:g}R).")
+        lines.append(f"Would risk {c.risk_pct:g}% = ${plan.risk_usd:,.2f} (\u20b9{plan.risk_usd * c.usd_inr:,.0f}): {plan.qty_btc:.3f} BTC at {plan.leverage:g}x.")
+    else:
+        lines.append(f"Would enter at the next candle's open. Not sizeable: {getattr(plan, 'reason', 'n/a')}")
+    lines.append("Exit rule: a trailing Supertrend stop that only tightens; also out if Supertrend flips or the EMAs cross back; "
+                 "a far safety cap and a 3-day time limit.")
+    if passed:
+        lines.append("Checks passed: " + "; ".join(passed))
+    lines.append("OBSERVE ONLY: nothing was logged and no paper trade exists. Nothing to place or cancel.")
     return "\n".join(lines)
 
 

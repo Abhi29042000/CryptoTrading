@@ -32,6 +32,7 @@ def day_summary(store: AlertStore, journal: Journal, s: DeltaSettings, now, tz: 
         "start": start, "triggers": int((kinds == "setup_forming").sum()), "confirmed": int((kinds == "confirmed").sum()),
         "not_confirmed": Counter(al[kinds == "not_confirmed"].rule.replace("", "unspecified")) if len(al) else Counter(),
         "not_tradeable": Counter(al[kinds == "not_tradeable"].rule.replace("", "unspecified")) if len(al) else Counter(),
+        "observed": int((kinds == "observed").sum()),
         "suppressed": int(al.delivered.fillna("").str.startswith("suppressed").sum()) if len(al) else 0,
     }
     tr = journal.trades()
@@ -76,6 +77,8 @@ def format_digest(d: dict, tz: str, paused: bool = False, day_label: str = "") -
              f"Paper trades: opened {d['opened']}, closed {d['closed']} ({d['wins']} won), net P&L ${d['net_pnl']:+,.2f}, open now {d['open_now']}",
              f"Your answers on confirmed alerts: took {d['taken']}, skipped {d['skipped']}, no answer {d['no_response']}",
              f"Journal gate: {done}/{goal} closed paper trades" + ("  - reached; the app shows the statistics" if done >= goal else f"  - {goal - done} to go")]
+    if d.get("observed"):
+        lines.append(f"trend_follow (observe only, not journaled): {d['observed']} setup(s) it would have taken today.")
     if d["suppressed"]:
         lines.append(f"{d['suppressed']} alert(s) were not delivered (quiet hours or paused); they are in the app's history.")
     if paused:

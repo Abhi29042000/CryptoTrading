@@ -1,0 +1,5015 @@
+{
+ "stages": {
+  "confirm:breakout": [
+   [
+    248,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    298,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    309,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    327,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    852,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    854,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1009,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1129,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1305,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1328,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1524,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1587,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1685,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    1734,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2036,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2071,
+    "confirmed",
+    "",
+    "LONG",
+    51490.2877
+   ],
+   [
+    2147,
+    "confirmed",
+    "",
+    "LONG",
+    53329.2628
+   ],
+   [
+    2482,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ]
+  ],
+  "confirm:momentum": [
+   [
+    71,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    74,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    75,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    95,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    118,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    121,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    152,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    173,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    207,
+    "confirmed",
+    "",
+    "LONG",
+    54086.5097
+   ],
+   [
+    251,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    260,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    302,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    309,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    344,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    345,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    354,
+    "confirmed",
+    "",
+    "SHORT",
+    53331.9884
+   ],
+   [
+    389,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    392,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    420,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    422,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    436,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    441,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    484,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    488,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    540,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    554,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    585,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    607,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    609,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    612,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    664,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    685,
+    "confirmed",
+    "",
+    "LONG",
+    54175.9604
+   ],
+   [
+    691,
+    "not_tradeable",
+    "score",
+    "LONG",
+    null
+   ],
+   [
+    727,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    728,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    778,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    792,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    800,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    808,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    809,
+    "confirmed",
+    "",
+    "SHORT",
+    53839.1256
+   ],
+   [
+    810,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    815,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    832,
+    "confirmed",
+    "",
+    "SHORT",
+    53408.1559
+   ],
+   [
+    852,
+    "not_tradeable",
+    "score",
+    "SHORT",
+    null
+   ],
+   [
+    854,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    881,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    907,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    916,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    918,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    920,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    981,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    982,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    988,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    994,
+    "confirmed",
+    "",
+    "SHORT",
+    50997.3436
+   ],
+   [
+    1047,
+    "confirmed",
+    "",
+    "LONG",
+    51349.1544
+   ],
+   [
+    1068,
+    "confirmed",
+    "",
+    "LONG",
+    51618.2206
+   ],
+   [
+    1082,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1120,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1121,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1127,
+    "not_tradeable",
+    "score",
+    "LONG",
+    null
+   ],
+   [
+    1134,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1224,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1256,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1259,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1283,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1295,
+    "confirmed",
+    "",
+    "SHORT",
+    54325.0593
+   ],
+   [
+    1305,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1312,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1355,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1356,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1385,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1390,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1391,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1398,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1439,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1447,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1472,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1521,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1524,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1526,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1555,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1581,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1587,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1604,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1646,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1655,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1685,
+    "confirmed",
+    "",
+    "LONG",
+    53434.8364
+   ],
+   [
+    1699,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1703,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1709,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1761,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1767,
+    "confirmed",
+    "",
+    "SHORT",
+    53202.7853
+   ],
+   [
+    1768,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1778,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1804,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1805,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1813,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1819,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1839,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1907,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1919,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1923,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1924,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2019,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2042,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2052,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2071,
+    "confirmed",
+    "",
+    "LONG",
+    51490.2877
+   ],
+   [
+    2089,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2103,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2120,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2147,
+    "confirmed",
+    "",
+    "LONG",
+    53329.2628
+   ],
+   [
+    2152,
+    "confirmed",
+    "",
+    "LONG",
+    53406.9016
+   ],
+   [
+    2158,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2186,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2211,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2215,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2245,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2255,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2269,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    2286,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2316,
+    "confirmed",
+    "",
+    "SHORT",
+    54961.7915
+   ],
+   [
+    2331,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2346,
+    "confirmed",
+    "",
+    "SHORT",
+    54193.2842
+   ],
+   [
+    2366,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2368,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2373,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2411,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2488,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    2489,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ]
+  ],
+  "confirm:reversal": [
+   [
+    303,
+    "not_confirmed",
+    "ema20",
+    "LONG",
+    null
+   ],
+   [
+    304,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    313,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    316,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    319,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    321,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    325,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    332,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    530,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    544,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    676,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    687,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    691,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    797,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    801,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    805,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    988,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    999,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1006,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    1007,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    1129,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1134,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ],
+   [
+    1138,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1284,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1294,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1297,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1303,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1395,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1404,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1515,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    1518,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1529,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    1568,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1570,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    1582,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1584,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1588,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1591,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1657,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1714,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    1722,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1733,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1734,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1740,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1742,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1775,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    1781,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1794,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    1807,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1809,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1853,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1866,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1868,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    1873,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1898,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1901,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1909,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1919,
+    "not_confirmed",
+    "extended",
+    "SHORT",
+    null
+   ],
+   [
+    1975,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1980,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    2003,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2007,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    2010,
+    "not_confirmed",
+    "vwap",
+    "SHORT",
+    null
+   ],
+   [
+    2027,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2034,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    2042,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    2141,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2146,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    2355,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    2375,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    2376,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2459,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2470,
+    "not_confirmed",
+    "stop_touched",
+    "LONG",
+    null
+   ],
+   [
+    2480,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2482,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2485,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    2491,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ],
+   [
+    2494,
+    "not_confirmed",
+    "vwap",
+    "LONG",
+    null
+   ]
+  ],
+  "confirm:trend_pullback": [
+   [
+    1576,
+    "not_confirmed",
+    "direction",
+    "LONG",
+    null
+   ],
+   [
+    1775,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    2042,
+    "not_confirmed",
+    "reward",
+    "LONG",
+    null
+   ],
+   [
+    2098,
+    "not_confirmed",
+    "extended",
+    "LONG",
+    null
+   ]
+  ],
+  "confirm:vwap_pullback": [
+   [
+    340,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    342,
+    "not_confirmed",
+    "ema20",
+    "SHORT",
+    null
+   ],
+   [
+    1046,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1213,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1222,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1226,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ],
+   [
+    1228,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    2300,
+    "not_confirmed",
+    "reward",
+    "SHORT",
+    null
+   ],
+   [
+    2301,
+    "not_confirmed",
+    "direction",
+    "SHORT",
+    null
+   ]
+  ],
+  "noconfirm:breakout": [
+   [
+    247,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    297,
+    "confirmed",
+    "",
+    "SHORT",
+    54126.7597
+   ],
+   [
+    308,
+    "confirmed",
+    "",
+    "SHORT",
+    53926.0266
+   ],
+   [
+    326,
+    "confirmed",
+    "",
+    "SHORT",
+    53805.4287
+   ],
+   [
+    851,
+    "confirmed",
+    "",
+    "SHORT",
+    53688.6326
+   ],
+   [
+    853,
+    "confirmed",
+    "",
+    "SHORT",
+    53509.5778
+   ],
+   [
+    1008,
+    "confirmed",
+    "",
+    "SHORT",
+    51037.7387
+   ],
+   [
+    1128,
+    "confirmed",
+    "",
+    "SHORT",
+    53196.016
+   ],
+   [
+    1304,
+    "confirmed",
+    "",
+    "SHORT",
+    53913.7357
+   ],
+   [
+    1327,
+    "confirmed",
+    "",
+    "SHORT",
+    53343.8194
+   ],
+   [
+    1523,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1586,
+    "confirmed",
+    "",
+    "LONG",
+    51498.9687
+   ],
+   [
+    1684,
+    "confirmed",
+    "",
+    "LONG",
+    53407.0952
+   ],
+   [
+    1733,
+    "confirmed",
+    "",
+    "SHORT",
+    53904.6293
+   ],
+   [
+    2035,
+    "confirmed",
+    "",
+    "SHORT",
+    50890.16
+   ],
+   [
+    2070,
+    "confirmed",
+    "",
+    "LONG",
+    51486.8566
+   ],
+   [
+    2146,
+    "confirmed",
+    "",
+    "LONG",
+    53291.1774
+   ],
+   [
+    2481,
+    "confirmed",
+    "",
+    "LONG",
+    51581.216
+   ]
+  ],
+  "noconfirm:momentum": [
+   [
+    70,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    73,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    74,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    94,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    117,
+    "confirmed",
+    "",
+    "LONG",
+    52218.245
+   ],
+   [
+    120,
+    "confirmed",
+    "",
+    "LONG",
+    52232.003
+   ],
+   [
+    151,
+    "confirmed",
+    "",
+    "LONG",
+    52784.91
+   ],
+   [
+    172,
+    "confirmed",
+    "",
+    "LONG",
+    53681.1889
+   ],
+   [
+    206,
+    "confirmed",
+    "",
+    "LONG",
+    54062.4077
+   ],
+   [
+    250,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    259,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    301,
+    "confirmed",
+    "",
+    "SHORT",
+    53957.2358
+   ],
+   [
+    308,
+    "confirmed",
+    "",
+    "SHORT",
+    53926.0266
+   ],
+   [
+    343,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    344,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    353,
+    "confirmed",
+    "",
+    "SHORT",
+    53372.4456
+   ],
+   [
+    388,
+    "confirmed",
+    "",
+    "SHORT",
+    52781.1792
+   ],
+   [
+    391,
+    "confirmed",
+    "",
+    "SHORT",
+    52647.7386
+   ],
+   [
+    419,
+    "confirmed",
+    "",
+    "SHORT",
+    52331.8557
+   ],
+   [
+    421,
+    "confirmed",
+    "",
+    "SHORT",
+    52188.0035
+   ],
+   [
+    435,
+    "confirmed",
+    "",
+    "SHORT",
+    51671.4204
+   ],
+   [
+    440,
+    "confirmed",
+    "",
+    "SHORT",
+    51531.0842
+   ],
+   [
+    483,
+    "confirmed",
+    "",
+    "SHORT",
+    51193.8936
+   ],
+   [
+    487,
+    "confirmed",
+    "",
+    "SHORT",
+    51040.8781
+   ],
+   [
+    539,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    553,
+    "confirmed",
+    "",
+    "LONG",
+    51668.9559
+   ],
+   [
+    584,
+    "confirmed",
+    "",
+    "LONG",
+    51958.7643
+   ],
+   [
+    606,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    608,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    611,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    663,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    684,
+    "confirmed",
+    "",
+    "LONG",
+    54170.9393
+   ],
+   [
+    690,
+    "confirmed",
+    "",
+    "LONG",
+    54241.1371
+   ],
+   [
+    726,
+    "confirmed",
+    "",
+    "LONG",
+    55342.4988
+   ],
+   [
+    727,
+    "confirmed",
+    "",
+    "LONG",
+    55446.8617
+   ],
+   [
+    777,
+    "confirmed",
+    "",
+    "SHORT",
+    54854.9936
+   ],
+   [
+    791,
+    "confirmed",
+    "",
+    "SHORT",
+    54225.4735
+   ],
+   [
+    799,
+    "confirmed",
+    "",
+    "SHORT",
+    53978.6188
+   ],
+   [
+    807,
+    "confirmed",
+    "",
+    "SHORT",
+    54014.8746
+   ],
+   [
+    808,
+    "confirmed",
+    "",
+    "SHORT",
+    53905.4146
+   ],
+   [
+    809,
+    "confirmed",
+    "",
+    "SHORT",
+    53839.1256
+   ],
+   [
+    814,
+    "confirmed",
+    "",
+    "SHORT",
+    53767.9571
+   ],
+   [
+    831,
+    "confirmed",
+    "",
+    "SHORT",
+    53419.9161
+   ],
+   [
+    851,
+    "confirmed",
+    "",
+    "SHORT",
+    53688.6326
+   ],
+   [
+    853,
+    "confirmed",
+    "",
+    "SHORT",
+    53509.5778
+   ],
+   [
+    880,
+    "confirmed",
+    "",
+    "SHORT",
+    53207.1344
+   ],
+   [
+    906,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    915,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    917,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    919,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    980,
+    "confirmed",
+    "",
+    "SHORT",
+    51704.6607
+   ],
+   [
+    981,
+    "confirmed",
+    "",
+    "SHORT",
+    51569.8696
+   ],
+   [
+    987,
+    "confirmed",
+    "",
+    "SHORT",
+    51254.0358
+   ],
+   [
+    993,
+    "confirmed",
+    "",
+    "SHORT",
+    51060.3205
+   ],
+   [
+    1046,
+    "confirmed",
+    "",
+    "LONG",
+    51326.2433
+   ],
+   [
+    1067,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1081,
+    "confirmed",
+    "",
+    "LONG",
+    52187.655
+   ],
+   [
+    1119,
+    "confirmed",
+    "",
+    "LONG",
+    53119.3439
+   ],
+   [
+    1120,
+    "confirmed",
+    "",
+    "LONG",
+    53165.155
+   ],
+   [
+    1126,
+    "confirmed",
+    "",
+    "LONG",
+    53360.235
+   ],
+   [
+    1133,
+    "confirmed",
+    "",
+    "LONG",
+    53643.0558
+   ],
+   [
+    1223,
+    "confirmed",
+    "",
+    "LONG",
+    54562.0435
+   ],
+   [
+    1255,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1258,
+    "confirmed",
+    "",
+    "LONG",
+    54945.7259
+   ],
+   [
+    1282,
+    "confirmed",
+    "",
+    "SHORT",
+    54429.2979
+   ],
+   [
+    1294,
+    "confirmed",
+    "",
+    "SHORT",
+    54341.2265
+   ],
+   [
+    1304,
+    "confirmed",
+    "",
+    "SHORT",
+    53913.7357
+   ],
+   [
+    1311,
+    "confirmed",
+    "",
+    "SHORT",
+    53829.1456
+   ],
+   [
+    1354,
+    "confirmed",
+    "",
+    "SHORT",
+    52412.0856
+   ],
+   [
+    1355,
+    "confirmed",
+    "",
+    "SHORT",
+    52340.6177
+   ],
+   [
+    1384,
+    "confirmed",
+    "",
+    "SHORT",
+    52043.0532
+   ],
+   [
+    1389,
+    "confirmed",
+    "",
+    "SHORT",
+    51589.7128
+   ],
+   [
+    1390,
+    "confirmed",
+    "",
+    "SHORT",
+    51522.0193
+   ],
+   [
+    1397,
+    "confirmed",
+    "",
+    "SHORT",
+    51406.3994
+   ],
+   [
+    1438,
+    "confirmed",
+    "",
+    "SHORT",
+    50685.4966
+   ],
+   [
+    1446,
+    "confirmed",
+    "",
+    "SHORT",
+    50621.1521
+   ],
+   [
+    1471,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1520,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1523,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1525,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1554,
+    "confirmed",
+    "",
+    "LONG",
+    51159.7794
+   ],
+   [
+    1580,
+    "confirmed",
+    "",
+    "LONG",
+    51429.7009
+   ],
+   [
+    1586,
+    "confirmed",
+    "",
+    "LONG",
+    51498.9687
+   ],
+   [
+    1603,
+    "confirmed",
+    "",
+    "LONG",
+    51679.7356
+   ],
+   [
+    1645,
+    "confirmed",
+    "",
+    "LONG",
+    53167.4546
+   ],
+   [
+    1654,
+    "confirmed",
+    "",
+    "LONG",
+    53355.7432
+   ],
+   [
+    1684,
+    "confirmed",
+    "",
+    "LONG",
+    53407.0952
+   ],
+   [
+    1698,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1702,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1708,
+    "confirmed",
+    "",
+    "LONG",
+    53803.1461
+   ],
+   [
+    1760,
+    "confirmed",
+    "",
+    "SHORT",
+    53353.9721
+   ],
+   [
+    1766,
+    "confirmed",
+    "",
+    "SHORT",
+    53299.0276
+   ],
+   [
+    1767,
+    "confirmed",
+    "",
+    "SHORT",
+    53202.7853
+   ],
+   [
+    1777,
+    "confirmed",
+    "",
+    "SHORT",
+    53242.597
+   ],
+   [
+    1803,
+    "confirmed",
+    "",
+    "SHORT",
+    52949.786
+   ],
+   [
+    1804,
+    "confirmed",
+    "",
+    "SHORT",
+    52886.7492
+   ],
+   [
+    1812,
+    "confirmed",
+    "",
+    "SHORT",
+    52495.1025
+   ],
+   [
+    1818,
+    "confirmed",
+    "",
+    "SHORT",
+    52274.0705
+   ],
+   [
+    1838,
+    "confirmed",
+    "",
+    "SHORT",
+    51957.3814
+   ],
+   [
+    1906,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1918,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1922,
+    "confirmed",
+    "",
+    "SHORT",
+    50460.6275
+   ],
+   [
+    1923,
+    "confirmed",
+    "",
+    "SHORT",
+    50350.7125
+   ],
+   [
+    2018,
+    "confirmed",
+    "",
+    "LONG",
+    51096.5334
+   ],
+   [
+    2041,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2051,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2070,
+    "confirmed",
+    "",
+    "LONG",
+    51486.8566
+   ],
+   [
+    2088,
+    "confirmed",
+    "",
+    "LONG",
+    51748.2177
+   ],
+   [
+    2102,
+    "confirmed",
+    "",
+    "LONG",
+    51898.1597
+   ],
+   [
+    2119,
+    "confirmed",
+    "",
+    "LONG",
+    52367.4241
+   ],
+   [
+    2146,
+    "confirmed",
+    "",
+    "LONG",
+    53291.1774
+   ],
+   [
+    2151,
+    "confirmed",
+    "",
+    "LONG",
+    53402.4277
+   ],
+   [
+    2157,
+    "confirmed",
+    "",
+    "LONG",
+    53676.1439
+   ],
+   [
+    2185,
+    "confirmed",
+    "",
+    "LONG",
+    54956.8973
+   ],
+   [
+    2210,
+    "confirmed",
+    "",
+    "LONG",
+    55172.218
+   ],
+   [
+    2214,
+    "confirmed",
+    "",
+    "LONG",
+    55259.9091
+   ],
+   [
+    2244,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2254,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2268,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2285,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2315,
+    "confirmed",
+    "",
+    "SHORT",
+    55022.9169
+   ],
+   [
+    2330,
+    "confirmed",
+    "",
+    "SHORT",
+    54606.4837
+   ],
+   [
+    2345,
+    "confirmed",
+    "",
+    "SHORT",
+    54289.8887
+   ],
+   [
+    2365,
+    "confirmed",
+    "",
+    "SHORT",
+    53543.3774
+   ],
+   [
+    2367,
+    "confirmed",
+    "",
+    "SHORT",
+    53401.8019
+   ],
+   [
+    2372,
+    "confirmed",
+    "",
+    "SHORT",
+    53277.6442
+   ],
+   [
+    2410,
+    "confirmed",
+    "",
+    "SHORT",
+    52796.4661
+   ],
+   [
+    2487,
+    "confirmed",
+    "",
+    "SHORT",
+    51255.9486
+   ],
+   [
+    2488,
+    "confirmed",
+    "",
+    "SHORT",
+    51151.3535
+   ]
+  ],
+  "noconfirm:reversal": [
+   [
+    302,
+    "confirmed",
+    "",
+    "LONG",
+    53969.83
+   ],
+   [
+    303,
+    "confirmed",
+    "",
+    "LONG",
+    54208.0033
+   ],
+   [
+    312,
+    "confirmed",
+    "",
+    "LONG",
+    53920.3919
+   ],
+   [
+    315,
+    "confirmed",
+    "",
+    "LONG",
+    54033.0871
+   ],
+   [
+    318,
+    "confirmed",
+    "",
+    "LONG",
+    53857.7482
+   ],
+   [
+    320,
+    "confirmed",
+    "",
+    "LONG",
+    53875.3451
+   ],
+   [
+    324,
+    "confirmed",
+    "",
+    "LONG",
+    53951.8379
+   ],
+   [
+    331,
+    "confirmed",
+    "",
+    "LONG",
+    53796.1625
+   ],
+   [
+    529,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    543,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    675,
+    "confirmed",
+    "",
+    "SHORT",
+    53853.5978
+   ],
+   [
+    686,
+    "confirmed",
+    "",
+    "SHORT",
+    54131.5331
+   ],
+   [
+    690,
+    "confirmed",
+    "",
+    "LONG",
+    54241.1371
+   ],
+   [
+    796,
+    "confirmed",
+    "",
+    "LONG",
+    54242.3871
+   ],
+   [
+    800,
+    "confirmed",
+    "",
+    "LONG",
+    54115.8938
+   ],
+   [
+    804,
+    "confirmed",
+    "",
+    "LONG",
+    54284.9552
+   ],
+   [
+    987,
+    "confirmed",
+    "",
+    "SHORT",
+    51254.0358
+   ],
+   [
+    998,
+    "confirmed",
+    "",
+    "LONG",
+    51163.3568
+   ],
+   [
+    1005,
+    "confirmed",
+    "",
+    "LONG",
+    51130.6533
+   ],
+   [
+    1006,
+    "confirmed",
+    "",
+    "LONG",
+    51160.4342
+   ],
+   [
+    1128,
+    "confirmed",
+    "",
+    "SHORT",
+    53196.016
+   ],
+   [
+    1133,
+    "confirmed",
+    "",
+    "LONG",
+    53643.0558
+   ],
+   [
+    1137,
+    "confirmed",
+    "",
+    "SHORT",
+    53905.3651
+   ],
+   [
+    1283,
+    "confirmed",
+    "",
+    "LONG",
+    54568.662
+   ],
+   [
+    1293,
+    "confirmed",
+    "",
+    "LONG",
+    54454.8002
+   ],
+   [
+    1296,
+    "confirmed",
+    "",
+    "LONG",
+    54423.2412
+   ],
+   [
+    1302,
+    "confirmed",
+    "",
+    "LONG",
+    54109.4978
+   ],
+   [
+    1394,
+    "confirmed",
+    "",
+    "LONG",
+    51533.211
+   ],
+   [
+    1403,
+    "confirmed",
+    "",
+    "LONG",
+    51182.3291
+   ],
+   [
+    1514,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1517,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1528,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1567,
+    "confirmed",
+    "",
+    "SHORT",
+    51195.8499
+   ],
+   [
+    1569,
+    "confirmed",
+    "",
+    "SHORT",
+    51121.8547
+   ],
+   [
+    1581,
+    "confirmed",
+    "",
+    "SHORT",
+    51364.0842
+   ],
+   [
+    1583,
+    "confirmed",
+    "",
+    "SHORT",
+    51352.6052
+   ],
+   [
+    1587,
+    "confirmed",
+    "",
+    "SHORT",
+    51399.3734
+   ],
+   [
+    1590,
+    "confirmed",
+    "",
+    "SHORT",
+    51472.0857
+   ],
+   [
+    1656,
+    "confirmed",
+    "",
+    "SHORT",
+    53317.1815
+   ],
+   [
+    1713,
+    "confirmed",
+    "",
+    "SHORT",
+    53871.2003
+   ],
+   [
+    1721,
+    "confirmed",
+    "",
+    "SHORT",
+    53821.4943
+   ],
+   [
+    1732,
+    "confirmed",
+    "",
+    "LONG",
+    54046.019
+   ],
+   [
+    1733,
+    "confirmed",
+    "",
+    "SHORT",
+    53904.6293
+   ],
+   [
+    1739,
+    "confirmed",
+    "",
+    "SHORT",
+    53917.0432
+   ],
+   [
+    1741,
+    "confirmed",
+    "",
+    "SHORT",
+    53905.8717
+   ],
+   [
+    1774,
+    "confirmed",
+    "",
+    "SHORT",
+    53334.6949
+   ],
+   [
+    1780,
+    "confirmed",
+    "",
+    "LONG",
+    53288.9568
+   ],
+   [
+    1793,
+    "confirmed",
+    "",
+    "LONG",
+    53229.3228
+   ],
+   [
+    1806,
+    "confirmed",
+    "",
+    "LONG",
+    52902.2706
+   ],
+   [
+    1808,
+    "confirmed",
+    "",
+    "LONG",
+    52908.3544
+   ],
+   [
+    1852,
+    "confirmed",
+    "",
+    "LONG",
+    51315.1973
+   ],
+   [
+    1865,
+    "confirmed",
+    "",
+    "LONG",
+    51267.0774
+   ],
+   [
+    1867,
+    "confirmed",
+    "",
+    "LONG",
+    51311.4383
+   ],
+   [
+    1872,
+    "confirmed",
+    "",
+    "LONG",
+    51364.7288
+   ],
+   [
+    1897,
+    "confirmed",
+    "",
+    "LONG",
+    51161.0237
+   ],
+   [
+    1900,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1908,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1918,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1974,
+    "confirmed",
+    "",
+    "SHORT",
+    50739.4684
+   ],
+   [
+    1979,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    2002,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    2006,
+    "confirmed",
+    "",
+    "SHORT",
+    50897.5925
+   ],
+   [
+    2009,
+    "confirmed",
+    "",
+    "SHORT",
+    50905.6943
+   ],
+   [
+    2026,
+    "confirmed",
+    "",
+    "SHORT",
+    51067.0076
+   ],
+   [
+    2033,
+    "confirmed",
+    "",
+    "SHORT",
+    51129.3123
+   ],
+   [
+    2041,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2140,
+    "confirmed",
+    "",
+    "SHORT",
+    53052.1078
+   ],
+   [
+    2145,
+    "confirmed",
+    "",
+    "SHORT",
+    53096.4859
+   ],
+   [
+    2354,
+    "confirmed",
+    "",
+    "LONG",
+    53988.0301
+   ],
+   [
+    2374,
+    "confirmed",
+    "",
+    "LONG",
+    53258.975
+   ],
+   [
+    2375,
+    "confirmed",
+    "",
+    "LONG",
+    53345.9951
+   ],
+   [
+    2458,
+    "confirmed",
+    "",
+    "LONG",
+    51573.2219
+   ],
+   [
+    2469,
+    "confirmed",
+    "",
+    "LONG",
+    51275.6661
+   ],
+   [
+    2479,
+    "confirmed",
+    "",
+    "LONG",
+    51533.1967
+   ],
+   [
+    2481,
+    "confirmed",
+    "",
+    "LONG",
+    51581.216
+   ],
+   [
+    2484,
+    "confirmed",
+    "",
+    "LONG",
+    51548.059
+   ],
+   [
+    2490,
+    "confirmed",
+    "",
+    "LONG",
+    51015.5756
+   ],
+   [
+    2493,
+    "confirmed",
+    "",
+    "LONG",
+    51095.8483
+   ]
+  ],
+  "noconfirm:trend_pullback": [
+   [
+    1575,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    1774,
+    "confirmed",
+    "",
+    "SHORT",
+    53334.6949
+   ],
+   [
+    2041,
+    "not_tradeable",
+    "chop",
+    "LONG",
+    null
+   ],
+   [
+    2097,
+    "confirmed",
+    "",
+    "LONG",
+    51712.6256
+   ]
+  ],
+  "noconfirm:vwap_pullback": [
+   [
+    339,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    341,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1045,
+    "confirmed",
+    "",
+    "SHORT",
+    51270.9442
+   ],
+   [
+    1212,
+    "confirmed",
+    "",
+    "SHORT",
+    54404.3178
+   ],
+   [
+    1221,
+    "confirmed",
+    "",
+    "SHORT",
+    54472.7075
+   ],
+   [
+    1225,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    1227,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    2299,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ],
+   [
+    2300,
+    "not_tradeable",
+    "chop",
+    "SHORT",
+    null
+   ]
+  ]
+ },
+ "stats": {
+  "confirm:breakout": {
+   "trades": 0
+  },
+  "confirm:momentum": {
+   "avg_R": 0.097,
+   "end_equity_inr": 446647.0,
+   "end_equity_usd": 5075.53,
+   "expectancy_R": 0.097,
+   "fees_pct_of_gross_profit": 40.7,
+   "fees_usd": 140.46,
+   "funding_usd": 0.71,
+   "longs": 7,
+   "max_drawdown_R": 1.87,
+   "max_drawdown_pct": 1.86,
+   "max_drawdown_usd": 94.47,
+   "net_pnl_inr": 6647.0,
+   "net_pnl_usd": 75.53,
+   "profit_factor": 1.35,
+   "shorts": 9,
+   "slippage_usd": 46.94,
+   "total_R": 1.55,
+   "trades": 16,
+   "trades_per_day": 0.63,
+   "win_rate_pct": 37.5
+  },
+  "confirm:reversal": {
+   "trades": 0
+  },
+  "confirm:trend_pullback": {
+   "trades": 0
+  },
+  "confirm:vwap_pullback": {
+   "trades": 0
+  },
+  "noconfirm:breakout": {
+   "avg_R": 1.23,
+   "end_equity_inr": 508381.0,
+   "end_equity_usd": 5777.06,
+   "expectancy_R": 1.23,
+   "fees_pct_of_gross_profit": 9.1,
+   "fees_usd": 91.63,
+   "funding_usd": -0.93,
+   "longs": 5,
+   "max_drawdown_R": 1.0,
+   "max_drawdown_pct": 1.0,
+   "max_drawdown_usd": 58.31,
+   "net_pnl_inr": 68381.0,
+   "net_pnl_usd": 777.06,
+   "profit_factor": 5.63,
+   "shorts": 7,
+   "slippage_usd": 24.88,
+   "total_R": 14.75,
+   "trades": 12,
+   "trades_per_day": 0.47,
+   "win_rate_pct": 75.0
+  },
+  "noconfirm:momentum": {
+   "avg_R": -0.059,
+   "end_equity_inr": 425945.0,
+   "end_equity_usd": 4840.29,
+   "expectancy_R": -0.059,
+   "fees_pct_of_gross_profit": 81.7,
+   "fees_usd": 434.79,
+   "funding_usd": 0.47,
+   "longs": 26,
+   "max_drawdown_R": 4.89,
+   "max_drawdown_pct": 4.77,
+   "max_drawdown_usd": 241.28,
+   "net_pnl_inr": -14055.0,
+   "net_pnl_usd": -159.71,
+   "profit_factor": 0.7,
+   "shorts": 28,
+   "slippage_usd": 147.39,
+   "total_R": -3.21,
+   "trades": 54,
+   "trades_per_day": 2.12,
+   "win_rate_pct": 31.5
+  },
+  "noconfirm:reversal": {
+   "avg_R": -0.703,
+   "end_equity_inr": 365822.0,
+   "end_equity_usd": 4157.07,
+   "expectancy_R": -0.703,
+   "fees_pct_of_gross_profit": 150.9,
+   "fees_usd": 282.57,
+   "funding_usd": 0.95,
+   "longs": 15,
+   "max_drawdown_R": 20.75,
+   "max_drawdown_pct": 17.07,
+   "max_drawdown_usd": 855.39,
+   "net_pnl_inr": -74178.0,
+   "net_pnl_usd": -842.93,
+   "profit_factor": 0.15,
+   "shorts": 14,
+   "slippage_usd": 93.51,
+   "total_R": -20.39,
+   "trades": 29,
+   "trades_per_day": 1.14,
+   "win_rate_pct": 17.2
+  },
+  "noconfirm:trend_pullback": {
+   "avg_R": 2.681,
+   "end_equity_inr": 463795.0,
+   "end_equity_usd": 5270.39,
+   "expectancy_R": 2.681,
+   "fees_pct_of_gross_profit": 3.9,
+   "fees_usd": 10.92,
+   "funding_usd": -0.1,
+   "longs": 1,
+   "max_drawdown_R": 0.0,
+   "max_drawdown_pct": 0.0,
+   "max_drawdown_usd": 0.0,
+   "net_pnl_inr": 23795.0,
+   "net_pnl_usd": 270.39,
+   "profit_factor": Infinity,
+   "shorts": 1,
+   "slippage_usd": 2.64,
+   "total_R": 5.36,
+   "trades": 2,
+   "trades_per_day": 0.08,
+   "win_rate_pct": 100.0
+  },
+  "noconfirm:vwap_pullback": {
+   "avg_R": -0.994,
+   "end_equity_inr": 431489.0,
+   "end_equity_usd": 4903.28,
+   "expectancy_R": -0.994,
+   "fees_pct_of_gross_profit": null,
+   "fees_usd": 20.86,
+   "funding_usd": -0.64,
+   "longs": 0,
+   "max_drawdown_R": 0.99,
+   "max_drawdown_pct": 1.93,
+   "max_drawdown_usd": 96.72,
+   "net_pnl_inr": -8511.0,
+   "net_pnl_usd": -96.72,
+   "profit_factor": 0.0,
+   "shorts": 2,
+   "slippage_usd": 7.07,
+   "total_R": -1.99,
+   "trades": 2,
+   "trades_per_day": 0.08,
+   "win_rate_pct": 0.0
+  }
+ },
+ "trades": {
+  "confirm:breakout": [],
+  "confirm:momentum": [
+   {
+    "R": -0.240109,
+    "contracts": 160,
+    "entry": 54097.327,
+    "entry_time": "2026-11-03 04:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-03 05:00:00+00:00",
+    "net_pnl": -11.958491,
+    "side": "LONG",
+    "signal_time": "2026-11-03 03:45:00+00:00",
+    "sl": 53860.5,
+    "tp1": 54666.5
+   },
+   {
+    "R": -0.467341,
+    "contracts": 119,
+    "entry": 53321.322,
+    "entry_time": "2026-11-04 16:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-04 17:00:00+00:00",
+    "net_pnl": -23.248017,
+    "side": "SHORT",
+    "signal_time": "2026-11-04 16:30:00+00:00",
+    "sl": 53665.5,
+    "tp1": 52494.5
+   },
+   {
+    "R": 0.884095,
+    "contracts": 131,
+    "entry": 52297.5785,
+    "entry_time": "2026-11-05 09:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-05 11:15:00+00:00",
+    "net_pnl": 43.822628,
+    "side": "SHORT",
+    "signal_time": "2026-11-05 09:00:00+00:00",
+    "sl": 52603.5,
+    "tp1": 51518.5
+   },
+   {
+    "R": 1.488115,
+    "contracts": 130,
+    "entry": 54186.7956,
+    "entry_time": "2026-11-08 03:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-08 08:45:00+00:00",
+    "net_pnl": 74.260056,
+    "side": "LONG",
+    "signal_time": "2026-11-08 03:15:00+00:00",
+    "sl": 53877.5,
+    "tp1": 55050.0
+   },
+   {
+    "R": -0.342468,
+    "contracts": 122,
+    "entry": 53828.3578,
+    "entry_time": "2026-11-09 10:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-09 11:30:00+00:00",
+    "net_pnl": -17.352777,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 10:15:00+00:00",
+    "sl": 54169.0,
+    "tp1": 53116.0
+   },
+   {
+    "R": -0.457675,
+    "contracts": 143,
+    "entry": 53397.4743,
+    "entry_time": "2026-11-09 16:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-09 16:30:00+00:00",
+    "net_pnl": -23.07656,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 16:00:00+00:00",
+    "sl": 53676.0,
+    "tp1": 52652.0
+   },
+   {
+    "R": 0.688325,
+    "contracts": 158,
+    "entry": 53173.0987,
+    "entry_time": "2026-11-10 04:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-10 05:45:00+00:00",
+    "net_pnl": 34.553151,
+    "side": "SHORT",
+    "signal_time": "2026-11-10 04:15:00+00:00",
+    "sl": 53417.0,
+    "tp1": 52578.5
+   },
+   {
+    "R": -0.53823,
+    "contracts": 148,
+    "entry": 50987.1441,
+    "entry_time": "2026-11-11 08:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-11 09:30:00+00:00",
+    "net_pnl": -27.145984,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 08:30:00+00:00",
+    "sl": 51257.5,
+    "tp1": 50469.0
+   },
+   {
+    "R": -0.396711,
+    "contracts": 154,
+    "entry": 51359.4243,
+    "entry_time": "2026-11-11 22:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-11 23:00:00+00:00",
+    "net_pnl": -19.943184,
+    "side": "LONG",
+    "signal_time": "2026-11-11 21:45:00+00:00",
+    "sl": 51103.5,
+    "tp1": 51993.5
+   },
+   {
+    "R": 0.57244,
+    "contracts": 140,
+    "entry": 51628.5442,
+    "entry_time": "2026-11-12 03:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-12 04:15:00+00:00",
+    "net_pnl": 28.717757,
+    "side": "LONG",
+    "signal_time": "2026-11-12 03:00:00+00:00",
+    "sl": 51341.0,
+    "tp1": 52158.5
+   },
+   {
+    "R": -0.639227,
+    "contracts": 175,
+    "entry": 54314.1943,
+    "entry_time": "2026-11-14 12:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-14 12:15:00+00:00",
+    "net_pnl": -32.216281,
+    "side": "SHORT",
+    "signal_time": "2026-11-14 11:45:00+00:00",
+    "sl": 54527.0,
+    "tp1": 53785.0
+   },
+   {
+    "R": -0.193766,
+    "contracts": 133,
+    "entry": 51758.1842,
+    "entry_time": "2026-11-17 17:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-17 17:45:00+00:00",
+    "net_pnl": -9.677715,
+    "side": "LONG",
+    "signal_time": "2026-11-17 17:00:00+00:00",
+    "sl": 51454.0,
+    "tp1": 52357.0
+   },
+   {
+    "R": -0.564806,
+    "contracts": 163,
+    "entry": 51500.5858,
+    "entry_time": "2026-11-22 14:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-22 14:15:00+00:00",
+    "net_pnl": -28.325707,
+    "side": "LONG",
+    "signal_time": "2026-11-22 13:45:00+00:00",
+    "sl": 51264.0,
+    "tp1": 52154.0
+   },
+   {
+    "R": 1.975649,
+    "contracts": 156,
+    "entry": 53417.583,
+    "entry_time": "2026-11-23 10:15:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-23 13:15:00+00:00",
+    "net_pnl": 98.223062,
+    "side": "LONG",
+    "signal_time": "2026-11-23 10:00:00+00:00",
+    "sl": 53172.5,
+    "tp1": 54091.5
+   },
+   {
+    "R": -0.494575,
+    "contracts": 122,
+    "entry": 54950.7992,
+    "entry_time": "2026-11-25 03:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-25 03:45:00+00:00",
+    "net_pnl": -25.136883,
+    "side": "SHORT",
+    "signal_time": "2026-11-25 03:00:00+00:00",
+    "sl": 55291.5,
+    "tp1": 54218.5
+   },
+   {
+    "R": 0.279129,
+    "contracts": 138,
+    "entry": 54182.4456,
+    "entry_time": "2026-11-25 10:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-25 11:30:00+00:00",
+    "net_pnl": 14.034522,
+    "side": "SHORT",
+    "signal_time": "2026-11-25 10:30:00+00:00",
+    "sl": 54472.0,
+    "tp1": 53743.5
+   }
+  ],
+  "confirm:reversal": [],
+  "confirm:trend_pullback": [],
+  "confirm:vwap_pullback": [],
+  "noconfirm:breakout": [
+   {
+    "R": 1.472073,
+    "contracts": 158,
+    "entry": 54115.9344,
+    "entry_time": "2026-11-04 02:30:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-04 14:30:00+00:00",
+    "net_pnl": 73.195641,
+    "side": "SHORT",
+    "signal_time": "2026-11-04 02:15:00+00:00",
+    "sl": 54356.0,
+    "tp1": 53783.0
+   },
+   {
+    "R": 1.590229,
+    "contracts": 133,
+    "entry": 54181.7734,
+    "entry_time": "2026-11-08 03:15:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-08 11:30:00+00:00",
+    "net_pnl": 80.128724,
+    "side": "LONG",
+    "signal_time": "2026-11-08 03:00:00+00:00",
+    "sl": 53877.5,
+    "tp1": 54610.5
+   },
+   {
+    "R": 1.462223,
+    "contracts": 166,
+    "entry": 53677.8948,
+    "entry_time": "2026-11-09 21:00:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-10 05:00:00+00:00",
+    "net_pnl": 75.004445,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 20:45:00+00:00",
+    "sl": 53912.5,
+    "tp1": 53353.0
+   },
+   {
+    "R": 1.629878,
+    "contracts": 139,
+    "entry": 51559.5556,
+    "entry_time": "2026-11-11 05:30:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-11 14:30:00+00:00",
+    "net_pnl": 85.118894,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 05:15:00+00:00",
+    "sl": 51864.0,
+    "tp1": 51129.0
+   },
+   {
+    "R": 1.410694,
+    "contracts": 188,
+    "entry": 51486.5567,
+    "entry_time": "2026-11-12 01:45:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-12 05:15:00+00:00",
+    "net_pnl": 74.835539,
+    "side": "LONG",
+    "signal_time": "2026-11-12 01:30:00+00:00",
+    "sl": 51275.5,
+    "tp1": 51777.0
+   },
+   {
+    "R": -0.999953,
+    "contracts": 159,
+    "entry": 53185.3768,
+    "entry_time": "2026-11-12 18:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-12 19:00:00+00:00",
+    "net_pnl": -53.779268,
+    "side": "SHORT",
+    "signal_time": "2026-11-12 18:00:00+00:00",
+    "sl": 53450.0,
+    "tp1": 52583.0
+   },
+   {
+    "R": 1.602123,
+    "contracts": 141,
+    "entry": 53902.953,
+    "entry_time": "2026-11-14 14:15:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-14 21:45:00+00:00",
+    "net_pnl": 85.370609,
+    "side": "SHORT",
+    "signal_time": "2026-11-14 14:00:00+00:00",
+    "sl": 54206.0,
+    "tp1": 53475.5
+   },
+   {
+    "R": 1.561944,
+    "contracts": 157,
+    "entry": 51170.0114,
+    "entry_time": "2026-11-17 04:45:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-17 18:30:00+00:00",
+    "net_pnl": 84.388058,
+    "side": "LONG",
+    "signal_time": "2026-11-17 04:30:00+00:00",
+    "sl": 50896.5,
+    "tp1": 51554.0
+   },
+   {
+    "R": 1.365609,
+    "contracts": 197,
+    "entry": 53893.8483,
+    "entry_time": "2026-11-19 01:30:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-19 08:15:00+00:00",
+    "net_pnl": 75.010049,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 01:15:00+00:00",
+    "sl": 54098.0,
+    "tp1": 53615.0
+   },
+   {
+    "R": -1.002088,
+    "contracts": 124,
+    "entry": 50879.982,
+    "entry_time": "2026-11-22 05:00:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-22 08:45:00+00:00",
+    "net_pnl": -55.630221,
+    "side": "SHORT",
+    "signal_time": "2026-11-22 04:45:00+00:00",
+    "sl": 51257.0,
+    "tp1": 50340.0
+   },
+   {
+    "R": 5.662114,
+    "contracts": 181,
+    "entry": 51497.1539,
+    "entry_time": "2026-11-22 13:45:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-23 08:45:00+00:00",
+    "net_pnl": 311.729768,
+    "side": "LONG",
+    "signal_time": "2026-11-22 13:30:00+00:00",
+    "sl": 51264.0,
+    "tp1": 53206.0
+   },
+   {
+    "R": -1.000638,
+    "contracts": 172,
+    "entry": 51591.5323,
+    "entry_time": "2026-11-26 20:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-26 21:45:00+00:00",
+    "net_pnl": -58.309851,
+    "side": "LONG",
+    "signal_time": "2026-11-26 20:15:00+00:00",
+    "sl": 51323.5,
+    "tp1": 53178.5
+   }
+  ],
+  "noconfirm:momentum": [
+   {
+    "R": -0.430963,
+    "contracts": 109,
+    "entry": 52228.6887,
+    "entry_time": "2026-11-02 05:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-02 05:45:00+00:00",
+    "net_pnl": -21.524262,
+    "side": "LONG",
+    "signal_time": "2026-11-02 05:15:00+00:00",
+    "sl": 51842.0,
+    "tp1": 53346.0
+   },
+   {
+    "R": 0.220975,
+    "contracts": 114,
+    "entry": 52242.4494,
+    "entry_time": "2026-11-02 06:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-02 08:30:00+00:00",
+    "net_pnl": 10.926632,
+    "side": "LONG",
+    "signal_time": "2026-11-02 06:00:00+00:00",
+    "sl": 51880.5,
+    "tp1": 53286.5
+   },
+   {
+    "R": -0.179819,
+    "contracts": 122,
+    "entry": 52795.467,
+    "entry_time": "2026-11-02 14:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-02 14:45:00+00:00",
+    "net_pnl": -8.931921,
+    "side": "LONG",
+    "signal_time": "2026-11-02 13:45:00+00:00",
+    "sl": 52461.0,
+    "tp1": 53756.0
+   },
+   {
+    "R": -0.11359,
+    "contracts": 111,
+    "entry": 54073.2202,
+    "entry_time": "2026-11-03 03:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-03 05:00:00+00:00",
+    "net_pnl": -5.618769,
+    "side": "LONG",
+    "signal_time": "2026-11-03 03:30:00+00:00",
+    "sl": 53702.0,
+    "tp1": 55143.0
+   },
+   {
+    "R": -0.579479,
+    "contracts": 162,
+    "entry": 53946.4444,
+    "entry_time": "2026-11-04 03:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-04 03:45:00+00:00",
+    "net_pnl": -28.718995,
+    "side": "SHORT",
+    "signal_time": "2026-11-04 03:15:00+00:00",
+    "sl": 54177.5,
+    "tp1": 53297.5
+   },
+   {
+    "R": -0.354859,
+    "contracts": 116,
+    "entry": 53361.7711,
+    "entry_time": "2026-11-04 16:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-04 17:00:00+00:00",
+    "net_pnl": -17.436786,
+    "side": "SHORT",
+    "signal_time": "2026-11-04 16:15:00+00:00",
+    "sl": 53711.5,
+    "tp1": 52356.5
+   },
+   {
+    "R": -0.246244,
+    "contracts": 125,
+    "entry": 52770.623,
+    "entry_time": "2026-11-05 01:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-05 01:30:00+00:00",
+    "net_pnl": -12.131796,
+    "side": "SHORT",
+    "signal_time": "2026-11-05 01:00:00+00:00",
+    "sl": 53091.5,
+    "tp1": 51851.0
+   },
+   {
+    "R": 0.831449,
+    "contracts": 114,
+    "entry": 52321.3893,
+    "entry_time": "2026-11-05 09:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-05 11:15:00+00:00",
+    "net_pnl": 40.848563,
+    "side": "SHORT",
+    "signal_time": "2026-11-05 08:45:00+00:00",
+    "sl": 52680.0,
+    "tp1": 51287.5
+   },
+   {
+    "R": -0.354366,
+    "contracts": 109,
+    "entry": 51661.0861,
+    "entry_time": "2026-11-05 13:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-05 13:15:00+00:00",
+    "net_pnl": -17.475631,
+    "side": "SHORT",
+    "signal_time": "2026-11-05 12:45:00+00:00",
+    "sl": 52042.0,
+    "tp1": 50560.5
+   },
+   {
+    "R": -0.022714,
+    "contracts": 116,
+    "entry": 51183.6548,
+    "entry_time": "2026-11-06 01:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-06 02:15:00+00:00",
+    "net_pnl": -1.117578,
+    "side": "SHORT",
+    "signal_time": "2026-11-06 00:45:00+00:00",
+    "sl": 51537.0,
+    "tp1": 50165.0
+   },
+   {
+    "R": 0.018613,
+    "contracts": 170,
+    "entry": 51679.2897,
+    "entry_time": "2026-11-06 18:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-06 20:15:00+00:00",
+    "net_pnl": 0.919097,
+    "side": "LONG",
+    "signal_time": "2026-11-06 18:15:00+00:00",
+    "sl": 51460.0,
+    "tp1": 52295.5
+   },
+   {
+    "R": -0.317673,
+    "contracts": 114,
+    "entry": 51969.1561,
+    "entry_time": "2026-11-07 02:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-07 03:00:00+00:00",
+    "net_pnl": -15.565817,
+    "side": "LONG",
+    "signal_time": "2026-11-07 02:00:00+00:00",
+    "sl": 51611.0,
+    "tp1": 53000.5
+   },
+   {
+    "R": 1.521034,
+    "contracts": 129,
+    "entry": 54181.7734,
+    "entry_time": "2026-11-08 03:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-08 08:45:00+00:00",
+    "net_pnl": 74.337061,
+    "side": "LONG",
+    "signal_time": "2026-11-08 03:00:00+00:00",
+    "sl": 53877.5,
+    "tp1": 55050.0
+   },
+   {
+    "R": -0.112469,
+    "contracts": 112,
+    "entry": 55353.5673,
+    "entry_time": "2026-11-08 13:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-08 14:15:00+00:00",
+    "net_pnl": -5.620015,
+    "side": "LONG",
+    "signal_time": "2026-11-08 13:30:00+00:00",
+    "sl": 54983.5,
+    "tp1": 56418.0
+   },
+   {
+    "R": 0.751661,
+    "contracts": 123,
+    "entry": 54844.0226,
+    "entry_time": "2026-11-09 02:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-09 04:00:00+00:00",
+    "net_pnl": 37.298004,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 02:15:00+00:00",
+    "sl": 55171.5,
+    "tp1": 53906.0
+   },
+   {
+    "R": -0.366313,
+    "contracts": 102,
+    "entry": 54214.6284,
+    "entry_time": "2026-11-09 06:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-09 06:15:00+00:00",
+    "net_pnl": -18.252052,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 05:45:00+00:00",
+    "sl": 54628.0,
+    "tp1": 53019.0
+   },
+   {
+    "R": -0.542379,
+    "contracts": 122,
+    "entry": 53967.823,
+    "entry_time": "2026-11-09 08:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-09 08:15:00+00:00",
+    "net_pnl": -27.165702,
+    "side": "SHORT",
+    "signal_time": "2026-11-09 07:45:00+00:00",
+    "sl": 54303.5,
+    "tp1": 53004.5
+   },
+   {
+    "R": 0.642443,
+    "contracts": 132,
+    "entry": 53196.493,
+    "entry_time": "2026-11-10 04:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-10 05:45:00+00:00",
+    "net_pnl": 31.953416,
+    "side": "SHORT",
+    "signal_time": "2026-11-10 04:00:00+00:00",
+    "sl": 53499.5,
+    "tp1": 52331.5
+   },
+   {
+    "R": 0.162764,
+    "contracts": 117,
+    "entry": 51694.3197,
+    "entry_time": "2026-11-11 05:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-11 05:45:00+00:00",
+    "net_pnl": 8.140427,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 05:00:00+00:00",
+    "sl": 52050.0,
+    "tp1": 50669.0
+   },
+   {
+    "R": 0.165299,
+    "contracts": 103,
+    "entry": 51243.785,
+    "entry_time": "2026-11-11 07:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-11 09:30:00+00:00",
+    "net_pnl": 8.271161,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 06:45:00+00:00",
+    "sl": 51658.5,
+    "tp1": 50041.0
+   },
+   {
+    "R": -0.34277,
+    "contracts": 161,
+    "entry": 51336.5085,
+    "entry_time": "2026-11-11 21:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-11 23:00:00+00:00",
+    "net_pnl": -17.158076,
+    "side": "LONG",
+    "signal_time": "2026-11-11 21:30:00+00:00",
+    "sl": 51096.0,
+    "tp1": 52015.5
+   },
+   {
+    "R": 0.518566,
+    "contracts": 122,
+    "entry": 52198.0925,
+    "entry_time": "2026-11-12 06:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-12 08:00:00+00:00",
+    "net_pnl": 25.856337,
+    "side": "LONG",
+    "signal_time": "2026-11-12 06:15:00+00:00",
+    "sl": 51861.0,
+    "tp1": 53167.0
+   },
+   {
+    "R": -0.013698,
+    "contracts": 139,
+    "entry": 53129.9678,
+    "entry_time": "2026-11-12 16:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-12 17:30:00+00:00",
+    "net_pnl": -0.688713,
+    "side": "LONG",
+    "signal_time": "2026-11-12 15:45:00+00:00",
+    "sl": 52841.5,
+    "tp1": 53952.0
+   },
+   {
+    "R": 0.32346,
+    "contracts": 108,
+    "entry": 53653.7844,
+    "entry_time": "2026-11-12 19:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-12 20:15:00+00:00",
+    "net_pnl": 16.207685,
+    "side": "LONG",
+    "signal_time": "2026-11-12 19:15:00+00:00",
+    "sl": 53263.5,
+    "tp1": 54780.5
+   },
+   {
+    "R": -0.390774,
+    "contracts": 126,
+    "entry": 54572.9559,
+    "entry_time": "2026-11-13 18:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-13 18:15:00+00:00",
+    "net_pnl": -19.742242,
+    "side": "LONG",
+    "signal_time": "2026-11-13 17:45:00+00:00",
+    "sl": 54247.0,
+    "tp1": 55507.0
+   },
+   {
+    "R": 0.125925,
+    "contracts": 129,
+    "entry": 54956.715,
+    "entry_time": "2026-11-14 02:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-14 03:30:00+00:00",
+    "net_pnl": 6.336508,
+    "side": "LONG",
+    "signal_time": "2026-11-14 02:30:00+00:00",
+    "sl": 54642.0,
+    "tp1": 55857.0
+   },
+   {
+    "R": -0.588119,
+    "contracts": 185,
+    "entry": 54330.3582,
+    "entry_time": "2026-11-14 11:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-14 12:00:00+00:00",
+    "net_pnl": -29.594793,
+    "side": "SHORT",
+    "signal_time": "2026-11-14 11:30:00+00:00",
+    "sl": 54527.0,
+    "tp1": 53785.0
+   },
+   {
+    "R": -0.410534,
+    "contracts": 132,
+    "entry": 53902.953,
+    "entry_time": "2026-11-14 14:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-14 14:30:00+00:00",
+    "net_pnl": -20.479386,
+    "side": "SHORT",
+    "signal_time": "2026-11-14 14:00:00+00:00",
+    "sl": 54206.0,
+    "tp1": 53037.5
+   },
+   {
+    "R": -0.081469,
+    "contracts": 145,
+    "entry": 52401.6032,
+    "entry_time": "2026-11-15 02:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-15 03:30:00+00:00",
+    "net_pnl": -4.052066,
+    "side": "SHORT",
+    "signal_time": "2026-11-15 02:30:00+00:00",
+    "sl": 52672.0,
+    "tp1": 51633.5
+   },
+   {
+    "R": 0.869128,
+    "contracts": 109,
+    "entry": 52032.6445,
+    "entry_time": "2026-11-15 10:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-15 12:30:00+00:00",
+    "net_pnl": 43.011677,
+    "side": "SHORT",
+    "signal_time": "2026-11-15 10:00:00+00:00",
+    "sl": 52414.5,
+    "tp1": 50929.0
+   },
+   {
+    "R": 0.253766,
+    "contracts": 111,
+    "entry": 51396.1182,
+    "entry_time": "2026-11-15 13:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-15 15:15:00+00:00",
+    "net_pnl": 12.690065,
+    "side": "SHORT",
+    "signal_time": "2026-11-15 13:15:00+00:00",
+    "sl": 51775.5,
+    "tp1": 50300.0
+   },
+   {
+    "R": -0.399723,
+    "contracts": 123,
+    "entry": 50611.0278,
+    "entry_time": "2026-11-16 01:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-16 02:00:00+00:00",
+    "net_pnl": -20.120697,
+    "side": "SHORT",
+    "signal_time": "2026-11-16 01:30:00+00:00",
+    "sl": 50950.0,
+    "tp1": 49636.0
+   },
+   {
+    "R": -0.286287,
+    "contracts": 146,
+    "entry": 51170.0114,
+    "entry_time": "2026-11-17 04:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-17 06:00:00+00:00",
+    "net_pnl": -14.383711,
+    "side": "LONG",
+    "signal_time": "2026-11-17 04:30:00+00:00",
+    "sl": 50896.5,
+    "tp1": 51948.5
+   },
+   {
+    "R": -0.393073,
+    "contracts": 134,
+    "entry": 51439.9868,
+    "entry_time": "2026-11-17 11:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-17 11:30:00+00:00",
+    "net_pnl": -19.674383,
+    "side": "LONG",
+    "signal_time": "2026-11-17 11:00:00+00:00",
+    "sl": 51137.0,
+    "tp1": 52307.5
+   },
+   {
+    "R": -0.011753,
+    "contracts": 127,
+    "entry": 51690.0715,
+    "entry_time": "2026-11-17 17:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-17 17:45:00+00:00",
+    "net_pnl": -0.585722,
+    "side": "LONG",
+    "signal_time": "2026-11-17 16:45:00+00:00",
+    "sl": 51368.5,
+    "tp1": 52613.0
+   },
+   {
+    "R": -0.405152,
+    "contracts": 104,
+    "entry": 53178.0881,
+    "entry_time": "2026-11-18 03:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-18 04:00:00+00:00",
+    "net_pnl": -20.106955,
+    "side": "LONG",
+    "signal_time": "2026-11-18 03:15:00+00:00",
+    "sl": 52774.0,
+    "tp1": 54347.0
+   },
+   {
+    "R": -0.387601,
+    "contracts": 170,
+    "entry": 53417.7766,
+    "entry_time": "2026-11-18 13:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-18 13:45:00+00:00",
+    "net_pnl": -19.222019,
+    "side": "LONG",
+    "signal_time": "2026-11-18 13:00:00+00:00",
+    "sl": 53199.5,
+    "tp1": 54029.5
+   },
+   {
+    "R": 0.478305,
+    "contracts": 184,
+    "entry": 53656.0745,
+    "entry_time": "2026-11-18 19:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-18 20:15:00+00:00",
+    "net_pnl": 23.024706,
+    "side": "LONG",
+    "signal_time": "2026-11-18 18:45:00+00:00",
+    "sl": 53468.5,
+    "tp1": 54174.5
+   },
+   {
+    "R": -0.387654,
+    "contracts": 115,
+    "entry": 53343.3013,
+    "entry_time": "2026-11-19 08:15:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-19 08:30:00+00:00",
+    "net_pnl": -19.217343,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 08:00:00+00:00",
+    "sl": 53700.5,
+    "tp1": 52314.5
+   },
+   {
+    "R": -0.292855,
+    "contracts": 185,
+    "entry": 53288.3678,
+    "entry_time": "2026-11-19 09:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-19 10:15:00+00:00",
+    "net_pnl": -13.644512,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 09:30:00+00:00",
+    "sl": 53466.5,
+    "tp1": 52797.5
+   },
+   {
+    "R": -0.138447,
+    "contracts": 136,
+    "entry": 52939.196,
+    "entry_time": "2026-11-19 19:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-19 19:45:00+00:00",
+    "net_pnl": -6.794934,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 18:45:00+00:00",
+    "sl": 53227.0,
+    "tp1": 52119.0
+   },
+   {
+    "R": -0.273884,
+    "contracts": 119,
+    "entry": 51946.99,
+    "entry_time": "2026-11-20 03:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-20 04:00:00+00:00",
+    "net_pnl": -13.406902,
+    "side": "SHORT",
+    "signal_time": "2026-11-20 03:30:00+00:00",
+    "sl": 52286.5,
+    "tp1": 50971.0
+   },
+   {
+    "R": -0.158397,
+    "contracts": 101,
+    "entry": 50450.5354,
+    "entry_time": "2026-11-21 00:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-21 01:30:00+00:00",
+    "net_pnl": -7.775849,
+    "side": "SHORT",
+    "signal_time": "2026-11-21 00:30:00+00:00",
+    "sl": 50866.5,
+    "tp1": 49244.5
+   },
+   {
+    "R": -0.300027,
+    "contracts": 165,
+    "entry": 51106.7527,
+    "entry_time": "2026-11-22 00:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-22 02:15:00+00:00",
+    "net_pnl": -14.681126,
+    "side": "LONG",
+    "signal_time": "2026-11-22 00:30:00+00:00",
+    "sl": 50880.5,
+    "tp1": 51743.5
+   },
+   {
+    "R": -0.560021,
+    "contracts": 161,
+    "entry": 51497.1539,
+    "entry_time": "2026-11-22 13:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-22 14:15:00+00:00",
+    "net_pnl": -27.425297,
+    "side": "LONG",
+    "signal_time": "2026-11-22 13:30:00+00:00",
+    "sl": 51264.0,
+    "tp1": 52154.0
+   },
+   {
+    "R": -0.156493,
+    "contracts": 114,
+    "entry": 51908.5394,
+    "entry_time": "2026-11-22 21:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-22 22:45:00+00:00",
+    "net_pnl": -7.586128,
+    "side": "LONG",
+    "signal_time": "2026-11-22 21:30:00+00:00",
+    "sl": 51554.5,
+    "tp1": 52928.0
+   },
+   {
+    "R": -0.306063,
+    "contracts": 148,
+    "entry": 53301.8356,
+    "entry_time": "2026-11-23 08:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-23 09:15:00+00:00",
+    "net_pnl": -14.857853,
+    "side": "LONG",
+    "signal_time": "2026-11-23 08:30:00+00:00",
+    "sl": 53047.0,
+    "tp1": 54022.5
+   },
+   {
+    "R": -0.125237,
+    "contracts": 99,
+    "entry": 54967.8887,
+    "entry_time": "2026-11-23 18:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-23 19:00:00+00:00",
+    "net_pnl": -6.01348,
+    "side": "LONG",
+    "signal_time": "2026-11-23 18:15:00+00:00",
+    "sl": 54558.5,
+    "tp1": 56151.5
+   },
+   {
+    "R": -0.171936,
+    "contracts": 112,
+    "entry": 55183.2524,
+    "entry_time": "2026-11-24 00:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-24 02:00:00+00:00",
+    "net_pnl": -8.28817,
+    "side": "LONG",
+    "signal_time": "2026-11-24 00:30:00+00:00",
+    "sl": 54828.5,
+    "tp1": 56202.5
+   },
+   {
+    "R": -0.280847,
+    "contracts": 135,
+    "entry": 55011.9123,
+    "entry_time": "2026-11-25 03:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-25 03:15:00+00:00",
+    "net_pnl": -13.484172,
+    "side": "SHORT",
+    "signal_time": "2026-11-25 02:45:00+00:00",
+    "sl": 55291.5,
+    "tp1": 54218.5
+   },
+   {
+    "R": -0.109772,
+    "contracts": 177,
+    "entry": 54279.0307,
+    "entry_time": "2026-11-25 10:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-25 10:45:00+00:00",
+    "net_pnl": -5.205641,
+    "side": "SHORT",
+    "signal_time": "2026-11-25 10:15:00+00:00",
+    "sl": 54472.0,
+    "tp1": 53743.5
+   },
+   {
+    "R": 0.222409,
+    "contracts": 99,
+    "entry": 53532.6688,
+    "entry_time": "2026-11-25 15:30:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-25 17:45:00+00:00",
+    "net_pnl": 10.710154,
+    "side": "SHORT",
+    "signal_time": "2026-11-25 15:15:00+00:00",
+    "sl": 53945.0,
+    "tp1": 52339.5
+   },
+   {
+    "R": 0.152014,
+    "contracts": 113,
+    "entry": 52785.9068,
+    "entry_time": "2026-11-26 02:45:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-26 04:00:00+00:00",
+    "net_pnl": 7.295112,
+    "side": "SHORT",
+    "signal_time": "2026-11-26 02:30:00+00:00",
+    "sl": 53137.5,
+    "tp1": 51774.0
+   },
+   {
+    "R": 0.129314,
+    "contracts": 112,
+    "entry": 51245.6974,
+    "entry_time": "2026-11-26 22:00:00+00:00",
+    "exit_reason": "TRAIL",
+    "exit_time": "2026-11-26 23:15:00+00:00",
+    "net_pnl": 6.20981,
+    "side": "SHORT",
+    "signal_time": "2026-11-26 21:45:00+00:00",
+    "sl": 51603.5,
+    "tp1": 50213.5
+   }
+  ],
+  "noconfirm:reversal": [
+   {
+    "R": 0.35319,
+    "contracts": 185,
+    "entry": 53980.624,
+    "entry_time": "2026-11-04 03:45:00+00:00",
+    "exit_reason": "BE/SL",
+    "exit_time": "2026-11-04 05:00:00+00:00",
+    "net_pnl": 12.459673,
+    "side": "LONG",
+    "signal_time": "2026-11-04 03:30:00+00:00",
+    "sl": 53864.5,
+    "tp1": 54236.0
+   },
+   {
+    "R": -1.024305,
+    "contracts": 185,
+    "entry": 53931.1759,
+    "entry_time": "2026-11-04 06:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-04 08:30:00+00:00",
+    "net_pnl": -48.427666,
+    "side": "LONG",
+    "signal_time": "2026-11-04 06:00:00+00:00",
+    "sl": 53750.0,
+    "tp1": 54175.5
+   },
+   {
+    "R": -0.999545,
+    "contracts": 139,
+    "entry": 53962.6283,
+    "entry_time": "2026-11-04 09:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-04 10:00:00+00:00",
+    "net_pnl": -49.535082,
+    "side": "LONG",
+    "signal_time": "2026-11-04 09:00:00+00:00",
+    "sl": 53680.5,
+    "tp1": 54358.5
+   },
+   {
+    "R": -0.999634,
+    "contracts": 182,
+    "entry": 53842.8271,
+    "entry_time": "2026-11-08 01:00:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-08 02:45:00+00:00",
+    "net_pnl": -48.618499,
+    "side": "SHORT",
+    "signal_time": "2026-11-08 00:45:00+00:00",
+    "sl": 54035.5,
+    "tp1": 53581.0
+   },
+   {
+    "R": -0.999621,
+    "contracts": 163,
+    "entry": 54253.2356,
+    "entry_time": "2026-11-09 07:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-09 07:45:00+00:00",
+    "net_pnl": -48.56134,
+    "side": "LONG",
+    "signal_time": "2026-11-09 07:00:00+00:00",
+    "sl": 54030.0,
+    "tp1": 54560.5
+   },
+   {
+    "R": -0.999575,
+    "contracts": 178,
+    "entry": 53844.6747,
+    "entry_time": "2026-11-09 12:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-09 12:45:00+00:00",
+    "net_pnl": -38.601314,
+    "side": "LONG",
+    "signal_time": "2026-11-09 12:15:00+00:00",
+    "sl": 53702.0,
+    "tp1": 54031.5
+   },
+   {
+    "R": 0.508984,
+    "contracts": 98,
+    "entry": 51243.785,
+    "entry_time": "2026-11-11 07:00:00+00:00",
+    "exit_reason": "BE/SL",
+    "exit_time": "2026-11-11 18:00:00+00:00",
+    "net_pnl": 24.23196,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 06:45:00+00:00",
+    "sl": 51658.5,
+    "tp1": 50647.5
+   },
+   {
+    "R": -0.990778,
+    "contracts": 187,
+    "entry": 51335.148,
+    "entry_time": "2026-11-11 22:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-12 00:30:00+00:00",
+    "net_pnl": -33.294681,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 22:15:00+00:00",
+    "sl": 51444.0,
+    "tp1": 51129.5
+   },
+   {
+    "R": -0.999953,
+    "contracts": 141,
+    "entry": 53185.3768,
+    "entry_time": "2026-11-12 18:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-12 19:00:00+00:00",
+    "net_pnl": -47.691049,
+    "side": "SHORT",
+    "signal_time": "2026-11-12 18:00:00+00:00",
+    "sl": 53450.0,
+    "tp1": 52815.0
+   },
+   {
+    "R": -1.000563,
+    "contracts": 163,
+    "entry": 54579.5757,
+    "entry_time": "2026-11-14 09:00:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-14 11:15:00+00:00",
+    "net_pnl": -46.979988,
+    "side": "LONG",
+    "signal_time": "2026-11-14 08:45:00+00:00",
+    "sl": 54366.5,
+    "tp1": 54871.5
+   },
+   {
+    "R": -0.999264,
+    "contracts": 173,
+    "entry": 53949.6126,
+    "entry_time": "2026-11-14 16:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-14 17:45:00+00:00",
+    "net_pnl": -41.161447,
+    "side": "LONG",
+    "signal_time": "2026-11-14 16:30:00+00:00",
+    "sl": 53786.0,
+    "tp1": 54167.5
+   },
+   {
+    "R": -1.000844,
+    "contracts": 179,
+    "entry": 51543.5177,
+    "entry_time": "2026-11-15 12:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-15 13:45:00+00:00",
+    "net_pnl": -44.839472,
+    "side": "LONG",
+    "signal_time": "2026-11-15 12:30:00+00:00",
+    "sl": 51364.0,
+    "tp1": 52583.0
+   },
+   {
+    "R": 0.201868,
+    "contracts": 179,
+    "entry": 51259.2425,
+    "entry_time": "2026-11-17 07:30:00+00:00",
+    "exit_reason": "BE/SL",
+    "exit_time": "2026-11-17 10:30:00+00:00",
+    "net_pnl": 8.007979,
+    "side": "SHORT",
+    "signal_time": "2026-11-17 07:15:00+00:00",
+    "sl": 51410.0,
+    "tp1": 51059.0
+   },
+   {
+    "R": -0.999601,
+    "contracts": 178,
+    "entry": 51353.8114,
+    "entry_time": "2026-11-17 11:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-17 12:30:00+00:00",
+    "net_pnl": -37.499847,
+    "side": "SHORT",
+    "signal_time": "2026-11-17 11:15:00+00:00",
+    "sl": 51493.5,
+    "tp1": 51129.5
+   },
+   {
+    "R": -1.000169,
+    "contracts": 173,
+    "entry": 52560.9512,
+    "entry_time": "2026-11-17 21:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-17 21:15:00+00:00",
+    "net_pnl": -35.238834,
+    "side": "SHORT",
+    "signal_time": "2026-11-17 21:00:00+00:00",
+    "sl": 52692.0,
+    "tp1": 51484.5
+   },
+   {
+    "R": -0.999115,
+    "contracts": 169,
+    "entry": 53306.518,
+    "entry_time": "2026-11-18 06:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-18 06:45:00+00:00",
+    "net_pnl": -34.586651,
+    "side": "SHORT",
+    "signal_time": "2026-11-18 06:00:00+00:00",
+    "sl": 53437.5,
+    "tp1": 52583.0
+   },
+   {
+    "R": -0.999018,
+    "contracts": 166,
+    "entry": 53860.426,
+    "entry_time": "2026-11-18 20:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-18 23:00:00+00:00",
+    "net_pnl": -33.782609,
+    "side": "SHORT",
+    "signal_time": "2026-11-18 20:15:00+00:00",
+    "sl": 53989.5,
+    "tp1": 53694.0
+   },
+   {
+    "R": 1.110539,
+    "contracts": 165,
+    "entry": 53895.0905,
+    "entry_time": "2026-11-19 03:30:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-19 07:45:00+00:00",
+    "net_pnl": 39.721676,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 03:15:00+00:00",
+    "sl": 54037.5,
+    "tp1": 53709.0
+   },
+   {
+    "R": 1.472313,
+    "contracts": 143,
+    "entry": 53324.0279,
+    "entry_time": "2026-11-19 11:45:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-19 20:45:00+00:00",
+    "net_pnl": 65.888521,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 11:30:00+00:00",
+    "sl": 53563.0,
+    "tp1": 52992.5
+   },
+   {
+    "R": -1.00033,
+    "contracts": 177,
+    "entry": 51277.3308,
+    "entry_time": "2026-11-20 10:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-20 13:45:00+00:00",
+    "net_pnl": -41.587502,
+    "side": "LONG",
+    "signal_time": "2026-11-20 10:15:00+00:00",
+    "sl": 51113.0,
+    "tp1": 51498.0
+   },
+   {
+    "R": -1.000111,
+    "contracts": 176,
+    "entry": 51171.2559,
+    "entry_time": "2026-11-20 18:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-20 20:30:00+00:00",
+    "net_pnl": -37.7964,
+    "side": "LONG",
+    "signal_time": "2026-11-20 18:15:00+00:00",
+    "sl": 51027.0,
+    "tp1": 51389.0
+   },
+   {
+    "R": -1.005003,
+    "contracts": 147,
+    "entry": 50729.3205,
+    "entry_time": "2026-11-21 13:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-21 19:30:00+00:00",
+    "net_pnl": -44.888692,
+    "side": "SHORT",
+    "signal_time": "2026-11-21 13:30:00+00:00",
+    "sl": 50963.0,
+    "tp1": 50404.5
+   },
+   {
+    "R": -0.999969,
+    "contracts": 173,
+    "entry": 51056.7942,
+    "entry_time": "2026-11-22 02:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-22 04:00:00+00:00",
+    "net_pnl": -42.265186,
+    "side": "SHORT",
+    "signal_time": "2026-11-22 02:30:00+00:00",
+    "sl": 51230.5,
+    "tp1": 50822.5
+   },
+   {
+    "R": -1.000566,
+    "contracts": 138,
+    "entry": 53041.4973,
+    "entry_time": "2026-11-23 07:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-23 08:30:00+00:00",
+    "net_pnl": -43.840701,
+    "side": "SHORT",
+    "signal_time": "2026-11-23 07:00:00+00:00",
+    "sl": 53285.5,
+    "tp1": 51406.5
+   },
+   {
+    "R": -1.000114,
+    "contracts": 161,
+    "entry": 53998.8277,
+    "entry_time": "2026-11-25 12:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-25 13:15:00+00:00",
+    "net_pnl": -42.695432,
+    "side": "LONG",
+    "signal_time": "2026-11-25 12:30:00+00:00",
+    "sl": 53808.0,
+    "tp1": 54360.5
+   },
+   {
+    "R": -0.999872,
+    "contracts": 161,
+    "entry": 53269.6268,
+    "entry_time": "2026-11-25 17:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-25 19:15:00+00:00",
+    "net_pnl": -31.400884,
+    "side": "LONG",
+    "signal_time": "2026-11-25 17:30:00+00:00",
+    "sl": 53148.0,
+    "tp1": 53967.0
+   },
+   {
+    "R": -1.000907,
+    "contracts": 160,
+    "entry": 53180.8329,
+    "entry_time": "2026-11-26 00:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-26 01:30:00+00:00",
+    "net_pnl": -35.136101,
+    "side": "LONG",
+    "signal_time": "2026-11-26 00:00:00+00:00",
+    "sl": 53034.5,
+    "tp1": 53967.0
+   },
+   {
+    "R": -1.020812,
+    "contracts": 139,
+    "entry": 51583.5365,
+    "entry_time": "2026-11-26 14:45:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-26 16:15:00+00:00",
+    "net_pnl": -43.108404,
+    "side": "LONG",
+    "signal_time": "2026-11-26 14:30:00+00:00",
+    "sl": 51350.5,
+    "tp1": 53231.0
+   },
+   {
+    "R": -1.000638,
+    "contracts": 123,
+    "entry": 51591.5323,
+    "entry_time": "2026-11-26 20:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-26 21:45:00+00:00",
+    "net_pnl": -41.698324,
+    "side": "LONG",
+    "signal_time": "2026-11-26 20:15:00+00:00",
+    "sl": 51323.5,
+    "tp1": 53231.0
+   }
+  ],
+  "noconfirm:trend_pullback": [
+   {
+    "R": 1.630125,
+    "contracts": 126,
+    "entry": 53324.0279,
+    "entry_time": "2026-11-19 11:45:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-19 21:15:00+00:00",
+    "net_pnl": 81.031369,
+    "side": "SHORT",
+    "signal_time": "2026-11-19 11:30:00+00:00",
+    "sl": 53644.5,
+    "tp1": 52870.0
+   },
+   {
+    "R": 3.731718,
+    "contracts": 125,
+    "entry": 51722.9681,
+    "entry_time": "2026-11-22 20:30:00+00:00",
+    "exit_reason": "TP2",
+    "exit_time": "2026-11-23 09:00:00+00:00",
+    "net_pnl": 189.361088,
+    "side": "LONG",
+    "signal_time": "2026-11-22 20:15:00+00:00",
+    "sl": 51388.0,
+    "tp1": 53199.5
+   }
+  ],
+  "noconfirm:vwap_pullback": [
+   {
+    "R": -0.994876,
+    "contracts": 152,
+    "entry": 51260.69,
+    "entry_time": "2026-11-11 21:30:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-12 02:45:00+00:00",
+    "net_pnl": -49.706943,
+    "side": "SHORT",
+    "signal_time": "2026-11-11 21:15:00+00:00",
+    "sl": 51518.5,
+    "tp1": 50741.5
+   },
+   {
+    "R": -0.992827,
+    "contracts": 181,
+    "entry": 54393.4369,
+    "entry_time": "2026-11-13 15:15:00+00:00",
+    "exit_reason": "SL",
+    "exit_time": "2026-11-13 18:00:00+00:00",
+    "net_pnl": -47.009576,
+    "side": "SHORT",
+    "signal_time": "2026-11-13 15:00:00+00:00",
+    "sl": 54580.0,
+    "tp1": 54126.0
+   }
+  ]
+ }
+}

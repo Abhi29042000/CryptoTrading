@@ -119,18 +119,24 @@ class Journal:
         d["reasons"] = tuple(d.get("reasons", ()))
         return rc.TradePlan(**d)
 
-    def update_fills(self, candles: pd.DataFrame) -> int:
+    def update_fills(self, candles: pd.DataFrame, long: pd.DataFrame | None = None) -> int:
         """Re-simulate every pending/open paper trade on the CLOSED candles after its signal bar. Idempotent: the simulation
-        is deterministic, so running it again with more candles only extends the result. Returns rows changed."""
+        is deterministic, so running it again with more candles only extends the result. Returns rows changed.
+        `long` = the long candle history trend_follow needs for its indicators (its trades are skipped when it is missing)."""
         changed = 0
         self.newly_cancelled = []
         with self._conn() as c:
             rows = c.execute("SELECT id, plan_json, signal_time, status FROM trades WHERE status IN ('pending','open')").fetchall()
             for r in rows:
                 plan = self._plan_from_json(r["plan_json"])
-                after = candles[candles.index > pd.Timestamp(r["signal_time"])]
-                t = simulate_trade(plan, after, self.s, final=False, entry_mode=self.s.paper.entry_mode,
-                                   limit_valid_bars=self.s.paper.limit_valid_bars)
+                if plan.strategy == "trend_follow":                      # next-open entry, Supertrend trail + indicator exits
+                    t = self._simulate_trend_follow(plan, long)
+                    if t is None:
+                        continue
+                else:
+                    after = candles[candles.index > pd.Timestamp(r["signal_time"])]
+                    t = simulate_trade(plan, after, self.s, final=False, entry_mode=self.s.paper.entry_mode,
+                                       limit_valid_bars=self.s.paper.limit_valid_bars)
                 if t.status == "pending":
                     continue
                 if t.status == "cancelled":
@@ -149,6 +155,25 @@ class Journal:
                 c.execute(f"UPDATE trades SET {', '.join(k + '=?' for k in vals)} WHERE id=?", [*vals.values(), r["id"]])
                 changed += 1
         return changed
+
+    def _simulate_trend_follow(self, plan: rc.TradePlan, long: pd.DataFrame | None):
+        """Same code path as strategy.trend_follow_backtest (so replay and backtest agree). None = cannot be simulated yet."""
+        if long is None or long.empty:
+            return None
+        from strategy import trend_follow as tf
+        from strategy.trend_follow_backtest import make_ctx
+        from strategy.trend_follow_exits import exit_arrays
+        ctx = make_ctx(long)
+        sig = pd.Timestamp(plan.time)
+        if sig not in ctx.index:
+            return None
+        pos = int(ctx.index.get_loc(sig))
+        after = ctx.iloc[pos + 1:]
+        if after.empty:
+            return simulate_trade(plan, after, self.s, final=False, entry_mode="next_open")
+        f = tf.frame_for(ctx, self.s)
+        return simulate_trade(plan, after, self.s, final=False, entry_mode="next_open",
+                              dynamic=exit_arrays(f, pos, plan.side, plan.sl, self.s.trend_follow, len(after)))
 
     # ------------------------------------------------------------------ reading
     def trades(self, status: str | None = None) -> pd.DataFrame:

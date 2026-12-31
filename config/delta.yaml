@@ -203,3 +203,38 @@ notifications:                                   # tiered alerts (worker.py). Ch
 
 paths:
   cache_prefix: delta
+
+# ------------------------------------------------------------------------------------------------------------------
+# trend_follow: a trend-following strategy (4h EMA200 trend + 15m EMA7/21 cross + Supertrend + MACD + volume). It is NOT in
+# strategy.strategies above (that list is untouched); the worker adds it only when enabled is true. It has its own
+# validation, so the next-candle confirmation rules and the chop/score filters of the other strategies do NOT apply to it.
+# Every key is optional: a missing key uses the default in data/delta_settings.py (TrendFollow).
+trend_follow:
+  enabled: true
+  mode: observe                                  # observe = alerts only, nothing is journaled | paper = also logged as a paper trade
+  htf_timeframe: 4h
+  ema_fast: 7
+  ema_slow: 21
+  htf_ema: 200
+  htf_warmup_bars: 200                           # complete 4h candles needed before any signal
+  st_period: 10
+  st_mult: 3.0
+  adx_min: 20
+  vol_mult: 1.2
+  max_ext_atr: 1.5                               # |close - EMA21| must be within this many ATR
+  rsi_long_max: 75
+  rsi_short_min: 25
+  signal_window: 3                               # K bars after the EMA cross in which the other checks may agree (0 = same bar only)
+  use_candle: false                              # optional candle-quality filter
+  sl_atr_mult: 1.5
+  min_stop_atr: 0.75
+  tp_r_multiple: 1.5
+  max_target_r: 6.0
+  partial_tp: false
+  exit_on_st_flip: true
+  exit_on_ema_cross: true
+  max_bars_in_trade: 288                         # this strategy only; backtest.max_bars_in_trade (96) is unchanged
+  risk_per_trade_pct: 0.5                        # can only tighten risk.risk_per_trade_pct, never exceed it
+  max_leverage: 3.0                              # can only tighten risk.max_leverage, never exceed it
+  history_bars: 9600                             # candles the worker loads for this strategy (4h EMA200 needs the margin)
+  history_months: 12                             # research: how far back data/history.py fetches

@@ -24,7 +24,7 @@ import pandas as pd
 
 from alerts import digest as digest_mod
 from alerts.channels import Notifier
-from alerts.format import (AlertContext, fmt_time, format_confirmed, format_heartbeat, format_invalidated, format_not_confirmed,
+from alerts.format import (AlertContext, fmt_time, format_confirmed, format_heartbeat, format_invalidated, format_not_confirmed, format_observed,
                            format_catch_up, format_paused, format_problem, format_setup_forming, format_started)
 from alerts.outbox import Outbox, suppression, tier_enabled
 from alerts.store import AlertStore
@@ -41,6 +41,7 @@ from data.feeds import DeltaFeed, Feed, ReplayFeed, Snapshot, StaticFeed, closed
 from paper import catchup
 from paper.journal import Journal, db_path_for
 from strategy import risk_crypto as rc
+from strategy import trend_follow as tfs
 from strategy.crypto_engine import CRYPTO_STRATEGIES, SignalOutcome, build_crypto_context, crypto_signal_detail
 
 log = logging.getLogger("worker")
@@ -49,8 +50,13 @@ log = logging.getLogger("worker")
 class Worker:
     def __init__(self, feed: Feed, journal: Journal, store: AlertStore, notifier: Notifier, s: DeltaSettings, symbol: str,
                  timeframe: str, strategies: tuple[str, ...], capital: float, leverage: float,
-                 renderer: Optional[ChartRenderer] = None):
+                 renderer: Optional[ChartRenderer] = None, trend_follow: Optional[bool] = None):
         rc.validate_leverage(leverage, s)                                   # refuse to even start above the hard cap
+        # trend_follow has its own candle history, evaluation and alert kind, so it never goes through the generic loop below.
+        want_tf = "trend_follow" in strategies
+        strategies = tuple(n for n in strategies if n != "trend_follow")
+        self.tf_on = bool(want_tf or (s.trend_follow.enabled if trend_follow is None else trend_follow))
+        self._tf_long: Optional[pd.DataFrame] = None                        # trend_follow's long frame, as last fetched
         for name in strategies:
             if name not in CRYPTO_STRATEGIES:
                 raise ValueError(f"unknown strategy {name!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
@@ -168,6 +174,8 @@ class Worker:
         key = f"last_candle:{self.symbol}:{self.tf}"
         if self.store.get(key) != last.isoformat():                         # first poll after a candle closed
             out["alerts"] = self._process_new_candle(df, snap)
+            if self.tf_on:
+                out["alerts"] += self._process_trend_follow(df, snap)
             self.store.set(key, last.isoformat())
         self._heartbeat(df, snap)
         self._paused_reminder(snap)
@@ -238,6 +246,64 @@ class Worker:
             sent += 1
         return sent
 
+    # ------------------------------------------------------------------ trend_follow (observe by default)
+    def _process_trend_follow(self, df: pd.DataFrame, snap: Snapshot) -> int:
+        """One evaluation of trend_follow on the newest closed candle. mode='observe': ONE informational 'observed' alert per
+        confirmed setup, nothing journaled. mode='paper': journaled and alerted like the other strategies. Never an order."""
+        cfg, name, now = self.s.trend_follow, tfs.NAME, snap.now
+        lf = self._tf_frame(df)
+        if lf is None:
+            self.counts["tf_no_history"] += 1
+            return 0
+        from strategy.trend_follow_backtest import make_ctx
+        ctx = make_ctx(lf)
+        i = len(ctx) - 1
+        last = ctx.index[i]
+        if not self.store.reserve(self.symbol, self.tf, name, last):
+            self.counts["duplicate"] += 1
+            return 0
+        outcome = lambda o, why="": self.store.set_outcome(self.symbol, self.tf, name, last, o, why)
+        o = tfs.detail(ctx, i, self.s)[0]
+        if o.stage == "none":
+            outcome("no_signal")
+            return 0
+        if o.stage != "confirmed":                                          # forming / not_confirmed: recorded for the study, never sent
+            self.store.log_message(f"tf_{o.stage}", o.message or "", self.symbol, self.tf, name, o.side, o.trigger_time, None,
+                                   "observe_log", at=now, rule=o.failed_rule)
+            outcome(o.stage, o.detail)
+            return 0
+        s_eff, lev = tfs.effective_settings(self.s), tfs.effective_leverage(self.s, self.leverage)
+        entries, closed, open_n = self.journal.gate_state(now, self.bar)
+        equity = self.capital + sum(c.pnl_usd for c in closed)
+        day_start = self.capital + sum(c.pnl_usd for c in closed if c.exit_time < now.normalize())
+        c = dataclasses.replace(self._context(now, entries, closed), expiry=last + 2 * self.bar, risk_pct=s_eff.risk.risk_per_trade_pct)
+        if cfg.mode != "paper":
+            plan = rc.evaluate(o.position, equity, lev, now, [], [], 0, s_eff, day_start_capital=day_start)     # sizing only: no gate, no journal
+            text = format_observed(o, plan, c, cfg)
+            self._emit("observed", text, f"observed|{name}|{o.side}|{pd.Timestamp(o.trigger_time).isoformat()}", now,
+                       strategy=name, side=o.side, candle_time=last)
+            outcome("observed")
+            self.counts["observed"] += 1
+            return 1
+        gate = rc.gate_check(now, day_start, entries, closed, open_n, s_eff)
+        if not gate:
+            outcome("blocked", gate.reason)
+            self.counts["blocked"] += 1
+            return 0
+        plan = rc.evaluate(o.position, equity, lev, now, entries, closed, open_n, s_eff, day_start_capital=day_start)
+        if not plan:
+            self.journal.log_signal(o.position, plan, equity, self.symbol, self.tf, "worker")
+            outcome("rejected", plan.reason)
+            self.counts["rejected"] += 1
+            return 0
+        trade_id = self.journal.log_signal(o.position, plan, equity, self.symbol, self.tf, "worker")
+        buttons = decision_buttons(trade_id, self.n.bot.app_url) if (self.bot is not None and trade_id) else None
+        self._emit("confirmed", format_confirmed(plan, c), f"confirmed|{name}|{plan.side}|{pd.Timestamp(o.trigger_time).isoformat()}", now,
+                   buttons=buttons, strategy=name, side=plan.side, candle_time=last, trade_id=trade_id)
+        outcome("alerted")
+        self.counts["alerted"] += 1
+        return 1
+
     # ------------------------------------------------------------------ catch-up: candles missed while the worker was off
     def _catch_up(self, df: pd.DataFrame, snap: Snapshot) -> None:
         """Record (paper journal only) the trades the system would have taken while this worker was not running. Never alerts
@@ -261,15 +327,37 @@ class Worker:
             self._emit("digest", text, f"catchup|{pd.Timestamp(res.first).isoformat()}|{pd.Timestamp(res.last).isoformat()}", snap.now)
 
     # ------------------------------------------------------------------ pending setups: fills / invalidation
+    def _shown_strategies(self) -> tuple[str, ...]:
+        return self.strategies + ((f"trend_follow ({self.s.trend_follow.mode})",) if self.tf_on else ())
+
+    def _tf_frame(self, df: pd.DataFrame) -> Optional[pd.DataFrame]:
+        """trend_follow's long candle history (None when the feed has none or the fetch failed). Same newest candle as `df`."""
+        if self._tf_long is not None and self._tf_long.index[-1] == df.index[-1]:
+            return self._tf_long
+        fn = getattr(self.feed, "long_frame", None)
+        if fn is None:
+            return None
+        try:
+            lf = closed_only(fn(self.s.trend_follow.history_bars), self.bar, self._now)
+        except Exception as exc:                                            # noqa: BLE001 - a research strategy must never stop the others
+            log.warning("trend_follow history unavailable: %s", type(exc).__name__)
+            return None
+        if lf.empty or lf.index[-1] != df.index[-1]:
+            return None
+        self._tf_long = lf
+        return lf
+
     def _maintain_pending(self, df: pd.DataFrame, snap: Snapshot) -> None:
-        self.journal.update_fills(df)                                       # fills / stops / targets on CLOSED candles only
+        tr = self.journal.trades()
+        active_tf = (not tr.empty) and bool(((tr.strategy == tfs.NAME) & tr.status.isin(["pending", "open"])).any())
+        self.journal.update_fills(df, long=self._tf_frame(df) if active_tf else None)     # fills / stops / targets on CLOSED candles only
         for tid, why in self.journal.newly_cancelled:
             self._invalidated(tid, why)
         pending = self.journal.trades("pending")
         if pending.empty:
             return
         atr = float(atr_series(df, 14).iloc[-1])
-        for r in pending[pending.source == "worker"].itertuples():          # live price check while the limit order is still unfilled
+        for r in pending[(pending.source == "worker") & (pending.strategy != tfs.NAME)].itertuples():   # live price check (trend_follow enters at the next open) while the limit order is still unfilled
             why = validate_setup(r.side, r.entry, r.sl, r.tp1, atr, snap.price, self.s.worker.max_chase_atr)
             if why and self.journal.cancel(int(r.id), why):
                 self._invalidated(int(r.id), why)
@@ -293,7 +381,7 @@ class Worker:
                 f"Last closed candle {last} | feed: {self._feed_status(self._now)}\n"
                 f"Today {today}/{self.s.risk.max_trades_per_day} trades | open paper trades {open_n} | "
                 f"alerts waiting to send {self.outbox.pending()}\n"
-                f"Strategies: {', '.join(self.strategies)}")
+                f"Strategies: {', '.join(self._shown_strategies())}")
 
     def last_text(self) -> str:
         kinds = ("confirmed", "alert", "setup_forming", "not_confirmed", "not_tradeable", "invalidated")
@@ -353,7 +441,7 @@ class Worker:
         self.store.set("last_started", pd.Timestamp(now).isoformat())
         ctx = AlertContext(self.symbol, self.tf, self.n.timezone)
         charts = "on" if (self.renderer and self.renderer.ready) else "off (text only)"
-        text = format_started(ctx, self.strategies, self.s.environment, prev is not None,
+        text = format_started(ctx, self._shown_strategies(), self.s.environment, prev is not None,
                               fmt_time(prev, self.n.timezone) if prev else "", charts, "on" if self.bot else "off", self.paused)
         self._emit("started", text, f"started|{pd.Timestamp(now).isoformat()}", now)
 

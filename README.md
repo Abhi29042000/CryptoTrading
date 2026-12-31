@@ -126,6 +126,25 @@ no) and *invalidated* (a setup already in the journal died before entry - cancel
   ```
 * All of it is configured under `notifications:` in `config/delta.yaml`.
 
+## trend_follow (research strategy, OBSERVE ONLY by default)
+
+A 15m trend-following module: EMA7/EMA21 cross, 4h close vs 4h EMA200, Supertrend(10,3), MACD, ADX, volume, RSI and extension
+checks; the other checks may complete up to K=3 bars after the cross. Stop = the tighter of Supertrend and 1.5 x ATR, then it
+trails the Supertrend line and only tightens; it also exits when Supertrend flips or the EMAs cross back. Entry is the NEXT
+candle's open. All settings live in the new `trend_follow:` section of `config/delta.yaml` (the existing sections are untouched).
+
+* `mode: observe` (default): one informational "OBSERVED ... OBSERVE ONLY" alert per confirmed setup. Nothing is journaled,
+  no buttons. Forming/failed windows are logged (kind `tf_forming`/`tf_not_confirmed`, never sent). Quiet hours and /pause apply.
+* `mode: paper`: journaled and alerted like the other strategies (CONFIRMED text, Take/Skip buttons), with its own exit simulation.
+* `enabled: false` switches it off. It never places, changes or cancels an order; the worker still never imports order code.
+* It needs about 33 days of candles for the 4h EMA200, so the worker gives it its own history (`history_bars`, default 9,600 =
+  100 days, cached in `cache/history/`). The other strategies keep the 1,500-candle window. The first start downloads it (public GET).
+* Research: `python -m data.history` (12 months), then `python -m strategy.trend_follow_backtest --out reports/trend_follow_backtest.md`.
+  On the one year tested it was roughly break-even before luck (75 trades, 28% wins, -0.05R each, profit factor 0.92):
+  fewer than 100 trades, so anecdotal. Do not size up on it. Catch-up (below) does not replay trend_follow.
+* Safety tests: `tests/test_trend_follow_safety.py` (no order/network imports in the new modules, the worker never loads
+  `data/delta_trader.py`, and the existing strategies' results are byte-for-byte unchanged).
+
 ## Alert worker + paper trading (run worker and app together)
 
 The worker (`worker.py`) watches one market, tells you when a setup is valid, and tracks it as a **simulated** trade. It never places

@@ -61,6 +61,14 @@ class DeltaFeed:
         return Snapshot(df, forming, float(tick.ltp), float(tick.funding_rate_pct), now, pd.Timestamp(load.fetched_at))
 
 
+    def long_frame(self, bars: int) -> pd.DataFrame:
+        """Long history for trend_follow ONLY (its own cache, data/history.py): the other strategies keep their 1,500-bar window."""
+        from data import history
+        months = max(1, int(bars * self.bar.total_seconds() / 86400 / history.DAYS_PER_MONTH) + 2)
+        res = history.fetch_history(self.client, self.s, self.tf, months=months, progress=lambda *_: None)
+        return closed_only(res.df.iloc[-bars:], self.bar, pd.Timestamp(self.client._clock()))
+
+
 class ReplayFeed:
     """Feeds `df` (full synthetic history) one or more candles per poll. The strategy only ever sees candles up to the
     replay cursor; the NEXT candle's open plays the role of the live price."""
@@ -77,6 +85,10 @@ class ReplayFeed:
     @property
     def exhausted(self) -> bool:
         return self.cursor >= len(self.df) - 1 and not self._first
+
+    def long_frame(self, bars: int) -> pd.DataFrame:
+        """Everything up to the replay cursor (a demo has no separate long history)."""
+        return self.df.iloc[max(0, self.cursor - bars): self.cursor]
 
     def poll(self) -> Snapshot:
         if not self._first:

@@ -29,6 +29,8 @@ VWAP_PULLBACK_SCORE = 4.0
 CRYPTO_STRATEGIES = {k: engine.STRATEGIES[k] for k in ("trend_pullback", "breakout", "reversal")}
 MOMENTUM_LOOKBACK, MOMENTUM_TRAIL_ATR, MOMENTUM_SCORE, MOMENTUM_TARGET_R = 6, 1.0, 3.5, 3.0
 CRYPTO_STRATEGIES["momentum"] = ("Small momentum burst: close breaks the last 6 bars' high/low with the EMA20/50 trend, a decent body closing near its extreme, volume at/above average; exits with a 1-ATR TRAILING stop")
+CRYPTO_STRATEGIES["trend_follow"] = ("Trend following: 4h close above/below EMA200, EMA7/21 cross, Supertrend, MACD, volume and ADX agree; "
+                                     "own validation (no next-candle confirmation); trails the Supertrend line. See strategy/trend_follow.py")
 CRYPTO_STRATEGIES["vwap_pullback"] = ("24/7 VWAP pullback: price trending on one side of VWAP dips back to it and a rejection candle "
                                       "closes away from it (target: 1.5-sigma band)")
 
@@ -269,6 +271,9 @@ def crypto_signal_detail(ctx: pd.DataFrame, pats: pd.DataFrame, levels: pd.DataF
     if strategy not in CRYPTO_STRATEGIES:
         raise ValueError(f"unknown crypto strategy {strategy!r}; choose from {sorted(CRYPTO_STRATEGIES)}")
     i = i % len(ctx)
+    if strategy == "trend_follow":                                 # its own checks and warm-up; imported here because trend_follow imports this module
+        from strategy import trend_follow
+        return trend_follow.detail(ctx, i, s)
     nothing = [SignalOutcome("none", strategy)]
     if i < 55:
         return nothing
