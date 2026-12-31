@@ -101,3 +101,36 @@ def test_missing_keys_and_close(tmp_path):
     assert body["side"] == "buy" and body["size"] == 2 and body["reduce_only"] is True
     with pytest.raises(TradeRefused):
         trader(sess, tmp_path=tmp_path).close_position()
+
+
+# ---- live (production) gates ----
+def _live(tmp_path, monkeypatch, flag="1", cap=None):
+    monkeypatch.setenv("TRADEDESK_LIVE_ORDERS", flag)
+    if cap:
+        monkeypatch.setenv("TRADEDESK_LIVE_MAX_CONTRACTS", cap)
+    return trader(FakeSession(), "production", tmp_path)
+
+
+def test_production_needs_live_flag(tmp_path, monkeypatch):
+    for flag in ("0", ""):
+        with pytest.raises(TradeRefused):
+            _live(tmp_path, monkeypatch, flag)
+
+
+def test_live_contract_cap(tmp_path, monkeypatch):
+    t = _live(tmp_path, monkeypatch)
+    assert t.live
+    with pytest.raises(TradeRefused, match="live cap"):
+        t.place_bracket(plan(contracts=3), confirmed=True)
+
+
+def test_live_kill_switch(tmp_path, monkeypatch):
+    t = _live(tmp_path, monkeypatch, cap="5")
+    kill = t.s.path("data/crypto/KILL")
+    kill.parent.mkdir(parents=True, exist_ok=True)
+    kill.write_text("x")
+    try:
+        with pytest.raises(TradeRefused, match="kill switch"):
+            t.place_bracket(plan(contracts=1), confirmed=True)
+    finally:
+        kill.unlink()

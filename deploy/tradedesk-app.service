@@ -1,0 +1,17 @@
+[Unit]
+Description=TradeDesk Streamlit app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/tradedesk
+EnvironmentFile=-/opt/tradedesk/.env
+Environment=TZ=Asia/Kolkata
+# Bound to localhost only; Caddy is the public entry point (HTTPS + login).
+ExecStart=/opt/tradedesk/.venv/bin/streamlit run app.py --server.port 8501 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+# Replace A.B.C.D with your VM's public IP (sslip.io gives a free hostname so Caddy can get a Let's Encrypt cert),
+# or use your own domain. Generate the hash with:  caddy hash-password
+A-B-C-D.sslip.io {
+	basicauth {
+		admin PASTE_HASH_HERE
+	}
+	reverse_proxy 127.0.0.1:8501
+}

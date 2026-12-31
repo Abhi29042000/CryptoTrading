@@ -1,7 +1,10 @@
 """Order client for the Delta Exchange India TESTNET (demo account, fake money). Separate from the read-only DeltaClient.
 
 Safety design - every order must pass ALL of these, and each refusal raises `TradeRefused` before any HTTP call:
-  1. Testnet only: environment must be 'testnet' AND the host must be the testnet host. Production is refused here, always.
+  1. Environment gate: testnet (host must be the testnet host) is always allowed. PRODUCTION (real money) is refused unless ALL of:
+     environment == 'production' AND host == api.india.delta.exchange AND env var TRADEDESK_LIVE_ORDERS=1 (set only by
+     `deploy/switch-env.sh production --live`). Live additionally enforces a contract cap (TRADEDESK_LIVE_MAX_CONTRACTS, default 1)
+     and a kill switch (an existing file data/crypto/KILL blocks every new entry; closing a position stays allowed).
   2. Manual confirmation: `confirmed=True` must be passed explicitly (the UI sets it from a checkbox + button click, never automatically).
   3. One position at a time: refuses if the account already has a position or any open order on the product.
   4. Risk plan limits re-checked: leverage <= configured cap, whole contracts >= 1, stop on the correct side of entry.
@@ -32,6 +35,7 @@ from data.delta_settings import DeltaSettings
 
 log = logging.getLogger(__name__)
 TESTNET_HOST_SUFFIX = "testnet.deltaex.org"
+PRODUCTION_HOST = "api.india.delta.exchange"
 
 
 class TradeRefused(DeltaError):
@@ -42,25 +46,34 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class DeltaTestnetTrader:
+class DeltaTrader:
     def __init__(self, settings: DeltaSettings, session: requests.Session | None = None, api_key: str | None = None,
                  api_secret: str | None = None, clock: Callable[[], datetime] = _now, audit_path: Path | str | None = None,
                  max_price_drift_pct: float | None = None) -> None:
         host = urlparse(settings.base_url).hostname or ""
-        if settings.environment != "testnet" or not host.endswith(TESTNET_HOST_SUFFIX):
-            raise TradeRefused(f"order placement is only allowed on the Delta TESTNET (environment={settings.environment!r}, host={host!r})")
+        testnet = settings.environment == "testnet" and host.endswith(TESTNET_HOST_SUFFIX)
+        live = settings.environment == "production" and host == PRODUCTION_HOST
+        if live and os.getenv("TRADEDESK_LIVE_ORDERS") != "1":
+            raise TradeRefused("live (production) orders are disabled: TRADEDESK_LIVE_ORDERS=1 is not set (deploy/switch-env.sh production --live)")
+        if not (testnet or live):
+            raise TradeRefused(f"order placement is only allowed on the Delta testnet or the live production host (environment={settings.environment!r}, host={host!r})")
+        self.live = live
+        try:
+            self._live_max_contracts = max(1, int(os.getenv("TRADEDESK_LIVE_MAX_CONTRACTS", "1")))
+        except ValueError:
+            self._live_max_contracts = 1
         self.s = settings
         self._http = session or requests.Session()
         self._key = api_key if api_key is not None else os.getenv("DELTA_API_KEY", "")
         self._secret = api_secret if api_secret is not None else os.getenv("DELTA_API_SECRET", "")
         self._clock = clock
-        self._audit = Path(audit_path) if audit_path else settings.path("data/crypto/testnet_orders.jsonl")
+        self._audit = Path(audit_path) if audit_path else settings.path("data/crypto/live_orders.jsonl" if live else "data/crypto/testnet_orders.jsonl")
         # single source of truth: the same number the alert quotes as the setup's validity window (config risk.max_price_drift_pct)
         self._drift = settings.risk.max_price_drift_pct if max_price_drift_pct is None else max_price_drift_pct
         self._reader = DeltaClient(settings, session=self._http)      # read-only public data (ticker)
 
     def __repr__(self) -> str:
-        return f"DeltaTestnetTrader(host={urlparse(self.s.base_url).hostname!r}, keys={'set' if self.has_keys else 'none'})"
+        return f"DeltaTrader(live={self.live}, host={urlparse(self.s.base_url).hostname!r}, keys={'set' if self.has_keys else 'none'})"
 
     @property
     def has_keys(self) -> bool:
@@ -69,7 +82,7 @@ class DeltaTestnetTrader:
     # ------------------------------------------------------------------ signed transport
     def _call(self, method: str, path: str, params: dict[str, Any] | None = None, body: dict[str, Any] | None = None) -> Any:
         if not self.has_keys:
-            raise DeltaClientError("DELTA_API_KEY / DELTA_API_SECRET (testnet keys) are not set")
+            raise DeltaClientError("DELTA_API_KEY / DELTA_API_SECRET are not set")
         full = f"{self.s.api_prefix}{path}"
         query = ("?" + "&".join(f"{k}={v}" for k, v in params.items())) if params else ""
         payload = json.dumps(body, separators=(",", ":")) if body is not None else ""
@@ -111,6 +124,11 @@ class DeltaTestnetTrader:
             raise TradeRefused(f"leverage {plan.leverage}x exceeds the {self.s.risk.max_leverage:g}x cap")
         if int(plan.contracts) < max(1, self.s.risk.min_contracts):
             raise TradeRefused("plan has fewer than the minimum whole contracts")
+        if self.live:
+            if int(plan.contracts) > self._live_max_contracts:
+                raise TradeRefused(f"live cap: plan has {plan.contracts} contracts, TRADEDESK_LIVE_MAX_CONTRACTS={self._live_max_contracts}")
+            if self.s.path("data/crypto/KILL").exists():
+                raise TradeRefused("kill switch active (data/crypto/KILL exists); no new live entries")
         long = plan.side == "LONG"
         if not ((plan.sl < plan.entry < plan.tp1) if long else (plan.tp1 < plan.entry < plan.sl)):
             raise TradeRefused("stop/target are not on the correct sides of entry")
@@ -119,12 +137,12 @@ class DeltaTestnetTrader:
         """Market entry + attached SL/TP1 for a risk-checked TradePlan. Returns the exchange's order result."""
         self._check_plan(plan, confirmed)
         if not self.has_keys:
-            raise DeltaClientError("DELTA_API_KEY / DELTA_API_SECRET (testnet keys) are not set")
+            raise DeltaClientError("DELTA_API_KEY / DELTA_API_SECRET are not set")
         # one position at a time - checked against the EXCHANGE, not just the local journal
         if self.positions():
-            raise TradeRefused("a position is already open on the testnet account (one position at a time)")
+            raise TradeRefused("a position is already open on the account (one position at a time)")
         if self.open_orders():
-            raise TradeRefused("an order is already open on the testnet account (one position at a time)")
+            raise TradeRefused("an order is already open on the account (one position at a time)")
         tick = self._reader.ticker()
         px = tick.best_ask if plan.side == "LONG" and tick.best_ask else tick.best_bid if plan.side == "SHORT" and tick.best_bid else tick.ltp
         drift = abs(px - plan.entry) / plan.entry * 100
@@ -164,4 +182,7 @@ class DeltaTestnetTrader:
             with self._audit.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"ts": self._clock().isoformat(), "action": action, "request": body, "result": result}, default=str) + "\n")
         except OSError:
-            log.warning("could not write testnet audit log")
+            log.warning("could not write order audit log")
+
+
+DeltaTestnetTrader = DeltaTrader          # backwards-compatible name

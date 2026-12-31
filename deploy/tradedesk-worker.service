@@ -1,0 +1,16 @@
+[Unit]
+Description=TradeDesk crypto signal worker (paper trading only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/tradedesk
+EnvironmentFile=-/opt/tradedesk/.env
+# Add --no-chart if you do not install Chromium for kaleido chart images. Edit symbol/tf/strategy to taste.
+ExecStart=/opt/tradedesk/.venv/bin/python worker.py --market delta --symbol BTCUSD --tf 15m --strategy all --no-sound --no-desktop
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

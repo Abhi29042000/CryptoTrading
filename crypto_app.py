@@ -16,7 +16,7 @@ from analysis.patterns import detect_patterns
 from charts import plot
 from data import delta_client as dclient
 from data import synthetic
-from data.delta_trader import DeltaTestnetTrader, TradeRefused
+from data.delta_trader import DeltaTrader, TradeRefused
 from data.delta_settings import load_settings
 from paper import runner, stats as pstats
 from alerts.store import AlertStore
@@ -96,34 +96,42 @@ def _card(plan: rc.TradePlan, s) -> None:
 
 
 def _execute_panel(plan: rc.TradePlan, s) -> None:
-    """Manual-confirm order entry for the Delta TESTNET (fake money). Nothing is ever sent without both the tick-box and the button."""
+    """Manual-confirm order entry. Testnet = demo money. Production = REAL money: also needs TRADEDESK_LIVE_ORDERS=1 and a typed 'LIVE'."""
     key = f"{plan.strategy}-{plan.side}-{plan.time}"
-    with st.expander("🧪 Send to Delta TESTNET (demo money)", False):
-        trader = DeltaTestnetTrader(s)
+    live = s.environment == "production"
+    with st.expander("🔴 Send to Delta PRODUCTION (REAL MONEY)" if live else "🧪 Send to Delta TESTNET (demo money)", False):
+        try:
+            trader = DeltaTrader(s)
+        except TradeRefused as exc:
+            st.info(str(exc))
+            return
         if not trader.has_keys:
-            st.info("Set DELTA_API_KEY and DELTA_API_SECRET (testnet keys) in the environment that runs Streamlit, then reload.")
+            st.info(f"Set DELTA_API_KEY and DELTA_API_SECRET ({'production, trade permission' if live else 'testnet'} keys) and reload.")
             return
         st.caption(f"Market order for {plan.contracts} contract(s) at {plan.leverage:g}x with stop {plan.sl:,.1f} and take-profit (TP1) {plan.tp1:,.1f}. "
                    "One position at a time is checked against the exchange. TP2 / partial exits are not replicated.")
         ok = st.checkbox("I have reviewed the chart, levels and risk, and want to send this order", key=f"ok-{key}")
-        if st.button("Send order to testnet", key=f"send-{key}", disabled=not ok):
+        typed = st.text_input("Type LIVE to confirm a REAL-MONEY order", key=f"live-{key}") == "LIVE" if live else True
+        if live:
+            st.warning(f"REAL MONEY. Cap: {trader._live_max_contracts} contract(s). Create data/crypto/KILL on the server to block new entries.")
+        if st.button("Send LIVE order" if live else "Send order to testnet", key=f"send-{key}", disabled=not (ok and typed)):
             try:
                 res = trader.place_bracket(plan, confirmed=True)
-                st.success(f"Order accepted by testnet: id {res.get('id') if isinstance(res, dict) else res}")
+                st.success(f"Order accepted: id {res.get('id') if isinstance(res, dict) else res}")
             except TradeRefused as exc:
                 st.warning(f"Refused, nothing sent: {exc}")
             except Exception as exc:  # noqa: BLE001
-                log.exception("testnet order failed")
-                st.error(f"Order failed ({type(exc).__name__}): {exc}. Check the testnet account before retrying; it may have been accepted.")
+                log.exception("order failed")
+                st.error(f"Order failed ({type(exc).__name__}): {exc}. Check the exchange account before retrying; it may have been accepted.")
         try:
             pos = trader.positions()
             if pos:
-                st.write("Open testnet position:", {k: pos[0].get(k) for k in ("size", "entry_price", "liquidation_price", "unrealized_pnl")})
+                st.write("Open position:", {k: pos[0].get(k) for k in ("size", "entry_price", "liquidation_price", "unrealized_pnl")})
                 if st.button("Close position (market, reduce-only)", key=f"close-{key}"):
                     trader.close_position(confirmed=True)
                     st.success("Close order sent.")
         except Exception as exc:  # noqa: BLE001
-            st.caption(f"Could not read testnet position: {type(exc).__name__}")
+            st.caption(f"Could not read position: {type(exc).__name__}")
 
 
 def _alert_banner(store: AlertStore, minutes: int) -> None:
@@ -286,7 +294,7 @@ def render() -> None:
                 elif kind == "card":
                     any_sig = True
                     _card(item, s)
-                    if not demo and s.environment == "testnet":
+                    if not demo and s.environment in ("testnet", "production"):
                         _execute_panel(item, s)
                 else:
                     any_sig = True
